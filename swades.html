@@ -1,0 +1,3349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SWADES — 3D Apparel Atelier & Design Studio</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Three.js r128 for Real-time 3D Garment Rendering -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Google Fonts: Inter & Playfair Display -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --swades-forest: #183D32;
+      --swades-ivory: #F5F0E6;
+      --swades-saffron: #D98A32;
+      --swades-charcoal: #242522;
+      --swades-terracotta: #B65B43;
+    }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: var(--swades-ivory);
+      color: var(--swades-charcoal);
+    }
+    .font-heritage {
+      font-family: 'Playfair Display', Georgia, serif;
+    }
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(24, 61, 50, 0.05);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(24, 61, 50, 0.22);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(24, 61, 50, 0.38);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col select-none overflow-x-hidden">
+
+  <!-- =====================================================================
+       1. TOP STUDIO HEADER & TOOLBAR
+  ===================================================================== -->
+  <header class="sticky top-0 z-30 border-b px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2 shadow-sm bg-[#183D32] border-[#F5F0E6]/15 text-[#F5F0E6]">
+    <!-- Brand Identity -->
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-lg flex items-center justify-center font-heritage font-bold text-lg shadow-inner bg-[#D98A32] text-[#183D32]">
+        S
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="font-heritage tracking-[0.22em] font-bold text-base sm:text-lg">SWADES</span>
+          <span class="hidden md:inline-block text-[10px] uppercase tracking-widest px-2 py-0.5 rounded-full font-semibold bg-[#D98A32]/25 text-[#D98A32]">
+            3D Atelier
+          </span>
+        </div>
+        <p class="text-[10px] tracking-[0.16em] opacity-80 hidden sm:block">ROOTED IN INDIA. MADE YOURS.</p>
+      </div>
+    </div>
+
+    <!-- Center Studio Actions: Undo, Redo, Zoom, Autosave -->
+    <div class="flex items-center gap-1 sm:gap-1.5 bg-black/20 px-2 py-1 rounded-xl border border-white/10">
+      <button id="btn-undo" title="Undo (Ctrl+Z)" class="p-2 rounded-lg hover:bg-white/10 disabled:opacity-35 transition">
+        <i data-lucide="undo-2" class="w-4 h-4"></i>
+      </button>
+      <button id="btn-redo" title="Redo (Ctrl+Y)" class="p-2 rounded-lg hover:bg-white/10 disabled:opacity-35 transition">
+        <i data-lucide="redo-2" class="w-4 h-4"></i>
+      </button>
+
+      <div class="h-4 w-px bg-white/15 mx-1"></div>
+
+      <button id="btn-zoom-out" title="Zoom Out 2D Canvas" class="p-1.5 rounded-lg hover:bg-white/10 transition">
+        <i data-lucide="zoom-out" class="w-3.5 h-3.5"></i>
+      </button>
+      <span id="zoom-label" class="text-xs font-mono px-1.5 min-w-[44px] text-center">100%</span>
+      <button id="btn-zoom-in" title="Zoom In 2D Canvas" class="p-1.5 rounded-lg hover:bg-white/10 transition">
+        <i data-lucide="zoom-in" class="w-3.5 h-3.5"></i>
+      </button>
+
+      <div class="hidden lg:flex items-center gap-1.5 pl-2 ml-1 border-l border-white/15 text-[11px] opacity-85">
+        <i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-[#D98A32]"></i>
+        <span id="autosave-status">Saved</span>
+      </div>
+    </div>
+
+    <!-- Right Export, Preview, Save & Bag Actions -->
+    <div class="flex items-center gap-1.5 sm:gap-2">
+      <button id="btn-duplicate-design" title="Duplicate Design" class="hidden xl:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white/10 hover:bg-white/15 transition">
+        <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+        <span>Duplicate</span>
+      </button>
+
+      <button id="btn-export-png" title="Download Print-Ready JPG" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white/10 hover:bg-white/15 transition">
+        <i data-lucide="download" class="w-3.5 h-3.5 text-[#D98A32]"></i>
+        <span class="hidden sm:inline">Export JPG</span>
+      </button>
+
+      <button id="btn-open-preview" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white/10 hover:bg-white/15 transition">
+        <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+        <span class="hidden md:inline">Preview</span>
+      </button>
+
+      <button id="btn-save-project" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition shadow-sm bg-[#D98A32] text-[#183D32] hover:brightness-105">
+        <i data-lucide="save" class="w-3.5 h-3.5"></i>
+        <span class="hidden sm:inline">Save</span>
+      </button>
+
+      <button id="btn-open-bag" class="relative flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-white/20 hover:bg-white/10 transition">
+        <i data-lucide="shopping-bag" class="w-4 h-4"></i>
+        <span class="hidden sm:inline">Bag</span>
+        <span id="bag-count-badge" class="px-1.5 py-0.2 rounded-full text-[11px] font-bold bg-[#D98A32] text-[#183D32]">0</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- =====================================================================
+       2. MAIN STUDIO WORKSPACE
+  ===================================================================== -->
+  <div class="flex-1 flex flex-col lg:flex-row overflow-hidden">
+    <!-- LEFT TOOL RAIL + EXPANDABLE TOOL DRAWER -->
+    <aside class="flex flex-col sm:flex-row lg:flex-row border-b lg:border-b-0 lg:border-r border-[#183D32]/15 bg-[#EFE9DC] shrink-0">
+      <!-- Vertical Icon Rail -->
+      <nav id="tool-rail" class="flex sm:flex-col justify-around sm:justify-start gap-1 p-1.5 sm:p-2 border-b sm:border-b-0 sm:border-r border-[#183D32]/10 bg-[#E7DFCE]">
+        <button data-tab="garment" class="tool-tab-btn flex flex-col items-center justify-center gap-1 px-2.5 py-2.5 rounded-xl text-[11px] font-semibold transition min-w-[60px] bg-[#183D32] text-[#F5F0E6] shadow-sm">
+          <i data-lucide="shirt" class="w-4 h-4 text-[#D98A32]"></i>
+          <span>Apparel</span>
+        </button>
+        <button data-tab="templates" class="tool-tab-btn flex flex-col items-center justify-center gap-1 px-2.5 py-2.5 rounded-xl text-[11px] font-semibold transition min-w-[60px] opacity-75 hover:opacity-100 hover:bg-black/5">
+          <i data-lucide="layout-template" class="w-4 h-4"></i>
+          <span>Templates</span>
+        </button>
+        <button data-tab="text" class="tool-tab-btn flex flex-col items-center justify-center gap-1 px-2.5 py-2.5 rounded-xl text-[11px] font-semibold transition min-w-[60px] opacity-75 hover:opacity-100 hover:bg-black/5">
+          <i data-lucide="type" class="w-4 h-4"></i>
+          <span>Text</span>
+        </button>
+        <button data-tab="elements" class="tool-tab-btn flex flex-col items-center justify-center gap-1 px-2.5 py-2.5 rounded-xl text-[11px] font-semibold transition min-w-[60px] opacity-75 hover:opacity-100 hover:bg-black/5">
+          <i data-lucide="shapes" class="w-4 h-4"></i>
+          <span>Elements</span>
+        </button>
+        <button data-tab="uploads" class="tool-tab-btn flex flex-col items-center justify-center gap-1 px-2.5 py-2.5 rounded-xl text-[11px] font-semibold transition min-w-[60px] opacity-75 hover:opacity-100 hover:bg-black/5">
+          <i data-lucide="image-plus" class="w-4 h-4"></i>
+          <span>Uploads</span>
+        </button>
+        <button data-tab="layers" class="tool-tab-btn flex flex-col items-center justify-center gap-1 px-2.5 py-2.5 rounded-xl text-[11px] font-semibold transition min-w-[60px] opacity-75 hover:opacity-100 hover:bg-black/5">
+          <i data-lucide="layers" class="w-4 h-4"></i>
+          <span>Layers</span>
+        </button>
+      </nav>
+
+      <!-- Active Tool Drawer Content (Dynamically Rendered) -->
+      <div id="tool-drawer-content" class="w-full lg:w-72 xl:w-80 p-4 overflow-y-auto max-h-[380px] lg:max-h-[calc(100vh-58px)] space-y-4">
+        <!-- Populated via JS -->
+      </div>
+    </aside>
+
+    <!-- =====================================================================
+         3. CENTER WORKSPACE: PRINT ZONES BAR + INTERACTIVE 3D & 2D CANVAS
+    ===================================================================== -->
+    <main class="flex-1 flex flex-col min-w-0 relative bg-[#F5F0E6]">
+      <!-- Print Placement Zone Selector & Layout Mode Bar -->
+      <div class="px-3 sm:px-4 py-2 border-b border-[#183D32]/12 bg-white/75 backdrop-blur-sm flex flex-wrap items-center justify-between gap-2">
+        <!-- 5 Print Zones -->
+        <div id="print-zones-bar" class="flex items-center gap-1 overflow-x-auto max-w-full">
+          <!-- Populated via JS -->
+        </div>
+
+        <!-- View Switcher: Split Studio vs Full 3D Stage -->
+        <div class="flex items-center gap-1.5">
+          <button id="btn-mode-split" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 border transition bg-[#D98A32] text-[#183D32] border-[#D98A32]">
+            <i data-lucide="columns" class="w-3.5 h-3.5"></i>
+            <span>2D + 3D Studio</span>
+          </button>
+          <button id="btn-mode-3d" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 border transition bg-white border-[#183D32]/20">
+            <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
+            <span>Full 3D Stage</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Out-of-Bounds Print Safety Alert Banner -->
+      <div id="bounds-warning-banner" class="hidden px-4 py-1.5 text-xs font-semibold flex items-center justify-center gap-2 text-white bg-[#B65B43]">
+        <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0"></i>
+        <span id="bounds-warning-text">Artwork extends beyond the printable boundary. Resize or center inside the dashed guide.</span>
+      </div>
+
+      <!-- Split / Full 3D Interactive Stage -->
+      <div class="flex-1 grid grid-cols-1 md:grid-cols-12 overflow-hidden">
+        <!-- LEFT HALF (Split View): 2D Print Zone Designer Canvas -->
+        <div id="panel-2d-workspace" class="md:col-span-6 border-b md:border-b-0 md:border-r border-[#183D32]/12 flex flex-col items-center justify-center p-4 relative bg-[#EFE9DC]/60 overflow-auto">
+          <div class="mb-2 flex items-center justify-between w-full max-w-[430px] text-[11px] font-semibold opacity-75">
+            <span id="active-zone-heading">Front Chest · Print Canvas</span>
+            <span>Drag to position · Corners to scale</span>
+          </div>
+
+          <div id="canvas-zoom-wrapper" class="rounded-2xl shadow-lg border-2 border-[#183D32]/20 overflow-hidden bg-white transition-transform">
+            <canvas id="editor-2d-canvas" width="420" height="420" class="block max-w-full h-auto cursor-move touch-none" style="width: 360px; max-width: 84vw;"></canvas>
+          </div>
+        </div>
+
+        <!-- RIGHT / FULL STAGE: Interactive 3D Floating Garment Preview -->
+        <div id="panel-3d-workspace" class="md:col-span-6 relative flex flex-col min-h-[380px] sm:min-h-[460px]" style="background: radial-gradient(circle at 50% 45%, #FAF7F0 0%, #E8DFCE 100%);">
+          <!-- Top Floating 3D Status Pill -->
+          <div class="absolute top-3 left-3 right-3 z-10 flex items-center justify-between pointer-events-none">
+            <div class="px-3 py-1 rounded-full bg-white/85 backdrop-blur-sm border border-[#183D32]/15 text-[11px] font-semibold flex items-center gap-1.5 shadow-sm">
+              <i data-lucide="compass" class="w-3.5 h-3.5 text-[#D98A32]"></i>
+              <span>Drag 3D Garment to Rotate · Scroll to Zoom</span>
+            </div>
+
+            <button id="btn-toggle-float" class="pointer-events-auto px-2.5 py-1 rounded-full bg-white/90 border border-[#183D32]/15 text-[11px] font-semibold flex items-center gap-1 shadow-sm hover:bg-white transition">
+              <i data-lucide="pause" class="w-3 h-3"></i>
+              <span id="float-label">Floating</span>
+            </button>
+          </div>
+
+          <!-- Three.js WebGL Mount Container -->
+          <div id="three-stage-container" class="w-full h-full flex-1 cursor-grab active:cursor-grabbing"></div>
+
+          <!-- Bottom Camera Angle & Zoom Pills -->
+          <div class="absolute bottom-3 left-3 right-3 z-10 flex flex-wrap items-center justify-center gap-1.5">
+            <button data-cam="front" class="cam-preset-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white/90 hover:bg-white border border-[#183D32]/15 shadow-sm transition text-[#183D32]">Front</button>
+            <button data-cam="back" class="cam-preset-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white/90 hover:bg-white border border-[#183D32]/15 shadow-sm transition text-[#183D32]">Back</button>
+            <button data-cam="left" class="cam-preset-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white/90 hover:bg-white border border-[#183D32]/15 shadow-sm transition text-[#183D32]">Left Sleeve</button>
+            <button data-cam="right" class="cam-preset-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white/90 hover:bg-white border border-[#183D32]/15 shadow-sm transition text-[#183D32]">Right Sleeve</button>
+
+            <div class="flex items-center bg-white/90 rounded-full border border-[#183D32]/15 px-1.5 py-0.5 shadow-sm">
+              <button id="btn-3d-zoom-out" class="p-1 hover:opacity-70" title="Zoom Out 3D">
+                <i data-lucide="minus" class="w-3.5 h-3.5"></i>
+              </button>
+              <span class="text-[11px] font-mono px-1.5">3D</span>
+              <button id="btn-3d-zoom-in" class="p-1 hover:opacity-70" title="Zoom In 3D">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- =====================================================================
+         4. RIGHT PROPERTIES INSPECTOR & ORDER SUMMARY PANEL
+    ===================================================================== -->
+    <aside id="right-inspector-panel" class="w-full lg:w-80 border-t lg:border-t-0 lg:border-l border-[#183D32]/15 bg-[#EFE9DC] p-4 overflow-y-auto max-h-[540px] lg:max-h-[calc(100vh-58px)] shrink-0">
+      <!-- Populated dynamically via JS -->
+    </aside>
+  </div>
+
+  <!-- =====================================================================
+       5. FINAL DESIGN MOCKUP PREVIEW MODAL
+  ===================================================================== -->
+  <div id="preview-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-xl rounded-3xl overflow-hidden shadow-2xl border border-white/20 bg-[#F5F0E6]">
+      <div class="px-6 py-4 flex items-center justify-between bg-[#183D32] text-[#F5F0E6]">
+        <div>
+          <h3 class="font-heritage text-lg font-bold">SWADES Print Proof</h3>
+          <p class="text-xs opacity-75">Verify garment finish, print zones & weave before ordering</p>
+        </div>
+        <button id="btn-close-preview" class="p-1.5 rounded-lg hover:bg-white/10">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="preview-modal-body" class="p-6 space-y-4">
+        <!-- Populated via JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       6. SLIDE-OVER SHOPPING BAG & SAVED DESIGNS DRAWER
+  ===================================================================== -->
+  <div id="side-drawer-overlay" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex justify-end">
+    <div class="w-full max-w-md h-full flex flex-col shadow-2xl bg-[#F5F0E6]">
+      <div class="p-4 border-b border-[#183D32]/15 bg-[#183D32] text-[#F5F0E6]">
+        <div class="flex items-center justify-between mb-3">
+          <span class="font-heritage tracking-widest font-bold">SWADES ATELIER</span>
+          <button id="btn-close-drawer" class="p-1 rounded-lg hover:bg-white/10">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+        <div class="grid grid-cols-2 gap-1.5 bg-black/25 p-1 rounded-xl">
+          <button id="drawer-tab-cart" class="py-1.5 rounded-lg text-xs font-bold transition bg-[#D98A32] text-[#183D32]">
+            Shopping Bag (0)
+          </button>
+          <button id="drawer-tab-saved" class="py-1.5 rounded-lg text-xs font-bold transition text-[#F5F0E6]">
+            Saved Designs (0)
+          </button>
+        </div>
+      </div>
+
+      <div id="drawer-body" class="flex-1 overflow-y-auto p-4 space-y-3">
+        <!-- Populated via JS -->
+      </div>
+
+      <div id="drawer-footer" class="hidden p-4 border-t border-[#183D32]/15 bg-white space-y-3">
+        <!-- Populated via JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Floating Toast Feedback -->
+  <div id="toast-banner" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full text-xs font-bold shadow-lg flex items-center gap-2 bg-[#183D32] text-[#F5F0E6]">
+    <i data-lucide="check" class="w-3.5 h-3.5 text-[#D98A32]"></i>
+    <span id="toast-text">Saved</span>
+  </div>
+
+  <!-- =====================================================================
+       JAVASCRIPT APPLICATION LOGIC (3D ENGINE + 2D DESIGNER + STORE)
+  ===================================================================== -->
+  <script>
+    // =========================================================================
+    // 1. SWADES BRAND DATA & PRODUCT CATALOG
+    // =========================================================================
+    const BRAND = {
+      forest: '#183D32',
+      ivory: '#F5F0E6',
+      saffron: '#D98A32',
+      charcoal: '#242522',
+      terracotta: '#B65B43',
+    };
+
+    const GARMENT_STYLES = [
+      { id: 'classic-tee', name: 'Classic Crew Tee', basePrice: 899, desc: 'Tailored regular fit with ribbed collar' },
+      { id: 'oversized-tee', name: 'Oversized Drop-Shoulder', basePrice: 1199, desc: 'Boxy silhouette with dropped seams' },
+      { id: 'hoodie', name: 'Pullover Heritage Hoodie', basePrice: 1899, desc: 'Double-lined hood & kangaroo pouch' },
+      { id: 'oxford-shirt', name: 'Oxford Button Shirt', basePrice: 1599, desc: 'Structured collar & buttoned placket' },
+    ];
+
+    const GARMENT_COLORS = [
+      { id: 'ivory', name: 'Warm Ivory', hex: '#F5F0E6', isDark: false },
+      { id: 'charcoal', name: 'Charcoal Black', hex: '#242522', isDark: true },
+      { id: 'forest', name: 'SWADES Forest', hex: '#183D32', isDark: true },
+      { id: 'terracotta', name: 'Deccan Terracotta', hex: '#B65B43', isDark: true },
+      { id: 'saffron', name: 'Marigold Saffron', hex: '#D98A32', isDark: false },
+      { id: 'indigo', name: 'Jaipur Indigo', hex: '#2B3A4A', isDark: true },
+    ];
+
+    const FABRIC_TYPES = [
+      { id: 'organic-cotton', name: '100% Combed Organic Cotton', priceAdd: 0, roughness: 0.88, desc: 'Breathable, soft-touch natural matte finish' },
+      { id: 'supima-cotton', name: 'Heavyweight Supima Cotton', priceAdd: 300, roughness: 0.82, desc: 'Dense luxury staple fibers with rich drape' },
+      { id: 'cotton-poly', name: '60/40 Cotton-Poly Blend', priceAdd: 120, roughness: 0.72, desc: 'Wrinkle-resistant structured heritage blend' },
+      { id: 'recycled-poly', name: 'Recycled Performance Poly', priceAdd: 180, roughness: 0.48, desc: 'Moisture-wicking athletic micro-mesh sheen' },
+    ];
+
+    const FABRIC_WEIGHTS = [
+      { id: '180gsm', label: '180 GSM · Light', priceAdd: 0, thickness: 1.0 },
+      { id: '220gsm', label: '220 GSM · Mid', priceAdd: 150, thickness: 1.025 },
+      { id: '280gsm', label: '280 GSM · Heavy', priceAdd: 320, thickness: 1.055 },
+    ];
+
+    const PRINT_METHODS = [
+      { id: 'dtg', name: 'DTG (Direct-to-Garment)', pricePerZone: 249, desc: 'Soft water-based inks absorbed into fibers' },
+      { id: 'screen', name: 'Artisanal Screen Print', pricePerZone: 199, desc: 'Vibrant, durable raised pigment finish' },
+      { id: 'dtf', name: 'High-Density DTF Transfer', pricePerZone: 279, desc: 'Ultra-crisp edge fidelity on any weave' },
+    ];
+
+    const SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
+
+    const PRINT_ZONES = [
+      { id: 'frontChest', label: 'Front Chest', short: 'Chest', width: 420, height: 420, safeMargin: 36, cameraView: 'front' },
+      { id: 'fullFront', label: 'Full Front', short: 'Full Front', width: 460, height: 560, safeMargin: 36, cameraView: 'front' },
+      { id: 'back', label: 'Full Back', short: 'Back', width: 460, height: 560, safeMargin: 36, cameraView: 'back' },
+      { id: 'leftSleeve', label: 'Left Sleeve', short: 'L. Sleeve', width: 380, height: 380, safeMargin: 34, cameraView: 'left' },
+      { id: 'rightSleeve', label: 'Right Sleeve', short: 'R. Sleeve', width: 380, height: 380, safeMargin: 34, cameraView: 'right' },
+    ];
+
+    const FONT_FAMILIES = [
+      { label: 'Heritage Serif', value: '"Playfair Display", Georgia, serif' },
+      { label: 'Modern Sans', value: '"Inter", system-ui, sans-serif' },
+      { label: 'Street Display', value: 'Impact, "Arial Black", sans-serif' },
+      { label: 'Archive Mono', value: '"Courier New", monospace' },
+    ];
+
+    // Vector Stickers Library
+    const VECTOR_STICKERS = [
+      {
+        id: 'lotus',
+        name: 'Sacred Lotus',
+        tags: ['india', 'lotus', 'heritage', 'flower'],
+        draw: (ctx, w, h, color, stroke) => {
+          ctx.save();
+          ctx.translate(w / 2, h / 2);
+          const scale = Math.min(w, h) / 120;
+          ctx.scale(scale, scale);
+          ctx.fillStyle = color;
+          ctx.strokeStyle = stroke || 'transparent';
+          ctx.lineWidth = 2.5;
+          [0, -28, 28, -54, 54].forEach((deg, idx) => {
+            ctx.save();
+            ctx.rotate((deg * Math.PI) / 180);
+            const len = idx === 0 ? 48 : idx < 3 ? 42 : 34;
+            const wid = idx === 0 ? 15 : 13;
+            ctx.beginPath();
+            ctx.moveTo(0, 26);
+            ctx.bezierCurveTo(-wid, 6, -wid, -len * 0.65, 0, -len);
+            ctx.bezierCurveTo(wid, -len * 0.65, wid, 6, 0, 26);
+            ctx.closePath();
+            ctx.fill();
+            if (stroke) ctx.stroke();
+            ctx.restore();
+          });
+          ctx.beginPath();
+          ctx.ellipse(0, 34, 34, 6, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        },
+      },
+      {
+        id: 'sunburst',
+        name: 'Surya Sunburst',
+        tags: ['sun', 'surya', 'rays', 'vintage'],
+        draw: (ctx, w, h, color, stroke) => {
+          ctx.save();
+          ctx.translate(w / 2, h / 2);
+          const rOuter = Math.min(w, h) * 0.46;
+          const rInner = rOuter * 0.52;
+          ctx.fillStyle = color;
+          ctx.strokeStyle = stroke || 'transparent';
+          ctx.lineWidth = 2;
+          const rays = 16;
+          ctx.beginPath();
+          for (let i = 0; i < rays * 2; i++) {
+            const r = i % 2 === 0 ? rOuter : rInner;
+            const a = (i * Math.PI) / rays;
+            const x = Math.cos(a) * r;
+            const y = Math.sin(a) * r;
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.closePath();
+          ctx.fill();
+          if (stroke) ctx.stroke();
+          ctx.restore();
+        },
+      },
+      {
+        id: 'mandala',
+        name: 'Geometric Chakra',
+        tags: ['mandala', 'chakra', 'wheel', 'geometric'],
+        draw: (ctx, w, h, color) => {
+          ctx.save();
+          ctx.translate(w / 2, h / 2);
+          const r = Math.min(w, h) * 0.44;
+          ctx.strokeStyle = color;
+          ctx.fillStyle = color;
+          ctx.lineWidth = Math.max(2.5, r * 0.06);
+          ctx.beginPath();
+          ctx.arc(0, 0, r, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(0, 0, r * 0.65, 0, Math.PI * 2);
+          ctx.stroke();
+          for (let i = 0; i < 12; i++) {
+            const a = (i * Math.PI) / 6;
+            ctx.beginPath();
+            ctx.moveTo(Math.cos(a) * r * 0.2, Math.sin(a) * r * 0.2);
+            ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(Math.cos(a + Math.PI / 12) * r * 0.82, Math.sin(a + Math.PI / 12) * r * 0.82, r * 0.055, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.beginPath();
+          ctx.arc(0, 0, r * 0.16, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        },
+      },
+      {
+        id: 'crown',
+        name: 'Maharaja Crest',
+        tags: ['crown', 'royal', 'crest', 'streetwear'],
+        draw: (ctx, w, h, color) => {
+          ctx.save();
+          ctx.translate(w / 2, h / 2);
+          const s = Math.min(w, h) / 110;
+          ctx.scale(s, s);
+          ctx.fillStyle = color;
+          ctx.beginPath();
+          ctx.moveTo(-42, 26);
+          ctx.lineTo(-46, -18);
+          ctx.lineTo(-20, 4);
+          ctx.lineTo(0, -30);
+          ctx.lineTo(20, 4);
+          ctx.lineTo(46, -18);
+          ctx.lineTo(42, 26);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillRect(-42, 31, 84, 8);
+          ctx.restore();
+        },
+      },
+      {
+        id: 'lightning',
+        name: 'Monsoon Bolt',
+        tags: ['bolt', 'lightning', 'energy', 'sport'],
+        draw: (ctx, w, h, color) => {
+          ctx.save();
+          ctx.translate(w / 2, h / 2);
+          const s = Math.min(w, h) / 110;
+          ctx.scale(s, s);
+          ctx.fillStyle = color;
+          ctx.beginPath();
+          ctx.moveTo(8, -48);
+          ctx.lineTo(-30, 6);
+          ctx.lineTo(-2, 6);
+          ctx.lineTo(-12, 48);
+          ctx.lineTo(30, -8);
+          ctx.lineTo(2, -8);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        },
+      },
+      {
+        id: 'arch',
+        name: 'Jharokha Arch',
+        tags: ['arch', 'architecture', 'jaipur', 'frame'],
+        draw: (ctx, w, h, color) => {
+          ctx.save();
+          ctx.translate(w / 2, h / 2);
+          const s = Math.min(w, h) / 110;
+          ctx.scale(s, s);
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 6;
+          ctx.beginPath();
+          ctx.moveTo(-36, 44);
+          ctx.lineTo(-36, -6);
+          ctx.quadraticCurveTo(-36, -30, 0, -46);
+          ctx.quadraticCurveTo(36, -30, 36, -6);
+          ctx.lineTo(36, 44);
+          ctx.closePath();
+          ctx.stroke();
+          ctx.restore();
+        },
+      },
+      {
+        id: 'sparkle',
+        name: 'Four-Point Star',
+        tags: ['star', 'sparkle', 'y2k', 'minimal'],
+        draw: (ctx, w, h, color) => {
+          ctx.save();
+          ctx.translate(w / 2, h / 2);
+          const r = Math.min(w, h) * 0.46;
+          ctx.fillStyle = color;
+          ctx.beginPath();
+          ctx.moveTo(0, -r);
+          ctx.quadraticCurveTo(0, 0, r, 0);
+          ctx.quadraticCurveTo(0, 0, 0, r);
+          ctx.quadraticCurveTo(0, 0, -r, 0);
+          ctx.quadraticCurveTo(0, 0, 0, -r);
+          ctx.fill();
+          ctx.restore();
+        },
+      },
+    ];
+
+    // Ready-made SWADES Templates
+    const TEMPLATES_LIBRARY = [
+      {
+        id: 'bombay-archive',
+        name: 'Bombay 1947 Archive',
+        category: 'Streetwear',
+        previewBg: '#183D32',
+        accent: '#D98A32',
+        elements: [
+          { type: 'sticker', stickerId: 'arch', x: 210, y: 210, width: 220, height: 250, rotation: 0, fill: '#D98A32', opacity: 1 },
+          { type: 'sticker', stickerId: 'sunburst', x: 210, y: 165, width: 76, height: 76, rotation: 0, fill: '#D98A32', opacity: 1 },
+          { type: 'text', text: 'SWADES', x: 210, y: 235, width: 240, height: 54, fontSize: 40, fontFamily: '"Playfair Display", Georgia, serif', fontWeight: '700', fill: '#F5F0E6', letterSpacing: 6, curve: 0, vertical: false, strokeColor: '', strokeWidth: 0, shadow: false, rotation: 0, opacity: 1 },
+          { type: 'text', text: 'ROOTED IN INDIA · EST. 47', x: 210, y: 274, width: 220, height: 28, fontSize: 13, fontFamily: '"Inter", system-ui, sans-serif', fontWeight: '700', fill: '#D98A32', letterSpacing: 2.5, curve: 0, vertical: false, strokeColor: '', strokeWidth: 0, shadow: false, rotation: 0, opacity: 1 },
+        ],
+      },
+      {
+        id: 'lotus-geometry',
+        name: 'Sacred Lotus Crest',
+        category: 'Minimal',
+        previewBg: '#F5F0E6',
+        accent: '#183D32',
+        elements: [
+          { type: 'sticker', stickerId: 'lotus', x: 210, y: 175, width: 130, height: 115, rotation: 0, fill: '#183D32', opacity: 1 },
+          { type: 'text', text: 'MADE YOURS.', x: 210, y: 255, width: 230, height: 42, fontSize: 28, fontFamily: '"Playfair Display", Georgia, serif', fontWeight: '700', fill: '#183D32', letterSpacing: 3, curve: 0, vertical: false, strokeColor: '', strokeWidth: 0, shadow: false, rotation: 0, opacity: 1 },
+          { type: 'shape', shapeType: 'line', x: 210, y: 285, width: 140, height: 6, rotation: 0, fill: '#D98A32', opacity: 1 },
+        ],
+      },
+      {
+        id: 'deccan-run-club',
+        name: 'Deccan Run Club',
+        category: 'Sportswear',
+        previewBg: '#D98A32',
+        accent: '#242522',
+        elements: [
+          { type: 'text', text: 'DECCAN RUN CLUB', x: 210, y: 155, width: 260, height: 55, fontSize: 26, fontFamily: 'Impact, "Arial Black", sans-serif', fontWeight: '700', fill: '#242522', letterSpacing: 3, curve: 38, vertical: false, strokeColor: '', strokeWidth: 0, shadow: false, rotation: 0, opacity: 1 },
+          { type: 'sticker', stickerId: 'lightning', x: 210, y: 215, width: 92, height: 92, rotation: 0, fill: '#B65B43', opacity: 1 },
+          { type: 'text', text: 'SWADES ATHLETICS', x: 210, y: 282, width: 240, height: 32, fontSize: 15, fontFamily: '"Courier New", monospace', fontWeight: '700', fill: '#242522', letterSpacing: 2, curve: 0, vertical: false, strokeColor: '', strokeWidth: 0, shadow: false, rotation: 0, opacity: 1 },
+        ],
+      },
+      {
+        id: 'royal-paisley',
+        name: 'Jaipur Royal Emblem',
+        category: 'Vintage',
+        previewBg: '#B65B43',
+        accent: '#F5F0E6',
+        elements: [
+          { type: 'sticker', stickerId: 'mandala', x: 210, y: 205, width: 210, height: 210, rotation: 0, fill: '#D98A32', opacity: 0.35 },
+          { type: 'sticker', stickerId: 'crown', x: 210, y: 150, width: 88, height: 70, rotation: 0, fill: '#D98A32', opacity: 1 },
+          { type: 'text', text: 'SWADES', x: 210, y: 215, width: 250, height: 56, fontSize: 44, fontFamily: '"Playfair Display", Georgia, serif', fontWeight: '700', fill: '#B65B43', letterSpacing: 4, curve: 0, vertical: false, strokeColor: '#F5F0E6', strokeWidth: 2, shadow: true, rotation: 0, opacity: 1 },
+          { type: 'text', text: 'HERITAGE ATELIER', x: 210, y: 258, width: 220, height: 28, fontSize: 13, fontFamily: '"Inter", system-ui, sans-serif', fontWeight: '700', fill: '#183D32', letterSpacing: 4, curve: 0, vertical: false, strokeColor: '', strokeWidth: 0, shadow: false, rotation: 0, opacity: 1 },
+        ],
+      },
+      {
+        id: 'vertical-street',
+        name: 'Vertical Heritage Strip',
+        category: 'Typography',
+        previewBg: '#242522',
+        accent: '#D98A32',
+        elements: [
+          { type: 'shape', shapeType: 'rect', x: 210, y: 210, width: 78, height: 280, rotation: 0, fill: '#183D32', opacity: 1 },
+          { type: 'text', text: 'SWADES', x: 210, y: 210, width: 54, height: 240, fontSize: 28, fontFamily: 'Impact, "Arial Black", sans-serif', fontWeight: '700', fill: '#D98A32', letterSpacing: 4, curve: 0, vertical: true, strokeColor: '', strokeWidth: 0, shadow: false, rotation: 0, opacity: 1 },
+        ],
+      },
+      {
+        id: 'chakra-pulse',
+        name: 'Chakra Graphic Print',
+        category: 'Graphic Prints',
+        previewBg: '#2B3A4A',
+        accent: '#F5F0E6',
+        elements: [
+          { type: 'sticker', stickerId: 'mandala', x: 210, y: 195, width: 165, height: 165, rotation: 0, fill: '#D98A32', opacity: 1 },
+          { type: 'sticker', stickerId: 'sparkle', x: 120, y: 130, width: 34, height: 34, rotation: 0, fill: '#B65B43', opacity: 1 },
+          { type: 'sticker', stickerId: 'sparkle', x: 300, y: 260, width: 34, height: 34, rotation: 0, fill: '#B65B43', opacity: 1 },
+          { type: 'text', text: 'INDIA · MODERN', x: 210, y: 302, width: 240, height: 32, fontSize: 16, fontFamily: '"Courier New", monospace', fontWeight: '700', fill: '#183D32', letterSpacing: 4, curve: 0, vertical: false, strokeColor: '', strokeWidth: 0, shadow: false, rotation: 0, opacity: 1 },
+        ],
+      },
+    ];
+
+    // =========================================================================
+    // 2. APPLICATION STATE & STORAGE
+    // =========================================================================
+    const initialZonesData = {
+      frontChest: [
+        {
+          id: 'init-lotus',
+          type: 'sticker',
+          stickerId: 'lotus',
+          x: 210,
+          y: 165,
+          width: 112,
+          height: 98,
+          rotation: 0,
+          fill: '#183D32',
+          opacity: 1,
+          locked: false,
+          hidden: false,
+        },
+        {
+          id: 'init-title',
+          type: 'text',
+          text: 'SWADES',
+          x: 210,
+          y: 238,
+          width: 220,
+          height: 46,
+          fontSize: 34,
+          fontFamily: '"Playfair Display", Georgia, serif',
+          fontWeight: '700',
+          fill: '#183D32',
+          letterSpacing: 5,
+          curve: 0,
+          vertical: false,
+          strokeColor: '',
+          strokeWidth: 0,
+          shadow: false,
+          rotation: 0,
+          opacity: 1,
+          locked: false,
+          hidden: false,
+        },
+        {
+          id: 'init-sub',
+          type: 'text',
+          text: 'ROOTED IN INDIA',
+          x: 210,
+          y: 272,
+          width: 210,
+          height: 26,
+          fontSize: 12,
+          fontFamily: '"Inter", system-ui, sans-serif',
+          fontWeight: '700',
+          fill: '#D98A32',
+          letterSpacing: 3.2,
+          curve: 0,
+          vertical: false,
+          strokeColor: '',
+          strokeWidth: 0,
+          shadow: false,
+          rotation: 0,
+          opacity: 1,
+          locked: false,
+          hidden: false,
+        },
+      ],
+      fullFront: [],
+      back: [],
+      leftSleeve: [],
+      rightSleeve: [],
+    };
+
+    const state = {
+      activeToolTab: 'garment',
+      workspaceMode: 'split', // 'split' | '3d'
+      activeZoneId: 'frontChest',
+      canvasZoom: 1,
+      garmentStyle: 'classic-tee',
+      garmentColor: '#F5F0E6',
+      fabricType: 'organic-cotton',
+      fabricWeight: '220gsm',
+      printMethod: 'dtg',
+      selectedSize: 'L',
+      quantity: 1,
+      zonesData: JSON.parse(JSON.stringify(initialZonesData)),
+      history: [JSON.parse(JSON.stringify(initialZonesData))],
+      historyIndex: 0,
+      selectedElementId: 'init-title',
+      stickerSearch: '',
+      templateCategory: 'All',
+      drawerTab: 'cart',
+      orderComplete: false,
+      savedProjects: JSON.parse(localStorage.getItem('swades_html_saved_v1') || '[]'),
+      cartItems: JSON.parse(localStorage.getItem('swades_html_cart_v1') || '[]'),
+    };
+
+    const imageCache = {};
+    let dragState = null;
+    let snapLines = { v: false, h: false };
+
+    // Three.js Global Scene References
+    const threeCtx = {
+      scene: null,
+      camera: null,
+      renderer: null,
+      garmentGroup: null,
+      textures: null,
+      rotX: 0.08,
+      rotY: 0,
+      targetRotX: 0.08,
+      targetRotY: 0,
+      zoom: 4.2,
+      isDragging: false,
+      lastMouseX: 0,
+      lastMouseY: 0,
+      autoFloat: true,
+    };
+
+    // =========================================================================
+    // 3. HELPER FUNCTIONS
+    // =========================================================================
+    function showToast(msg) {
+      const banner = document.getElementById('toast-banner');
+      document.getElementById('toast-text').textContent = msg;
+      banner.classList.remove('hidden');
+      clearTimeout(banner._timer);
+      banner._timer = setTimeout(() => banner.classList.add('hidden'), 2600);
+    }
+
+    function getActiveZone() {
+      return PRINT_ZONES.find((z) => z.id === state.activeZoneId) || PRINT_ZONES[0];
+    }
+
+    function getCurrentElements() {
+      return state.zonesData[state.activeZoneId] || [];
+    }
+
+    function getSelectedElement() {
+      return getCurrentElements().find((el) => el.id === state.selectedElementId) || null;
+    }
+
+    function calculatePricing() {
+      const styleObj = GARMENT_STYLES.find((g) => g.id === state.garmentStyle) || GARMENT_STYLES[0];
+      const fabricObj = FABRIC_TYPES.find((f) => f.id === state.fabricType) || FABRIC_TYPES[0];
+      const weightObj = FABRIC_WEIGHTS.find((w) => w.id === state.fabricWeight) || FABRIC_WEIGHTS[0];
+      const methodObj = PRINT_METHODS.find((m) => m.id === state.printMethod) || PRINT_METHODS[0];
+
+      const activePrintZonesCount = Object.values(state.zonesData).filter(
+        (list) => list && list.filter((e) => !e.hidden).length > 0
+      ).length;
+
+      const unitBase = styleObj.basePrice;
+      const unitFabric = fabricObj.priceAdd + weightObj.priceAdd;
+      const unitPrint = Math.max(1, activePrintZonesCount) * methodObj.pricePerZone;
+      const unitTotal = unitBase + unitFabric + unitPrint;
+
+      return {
+        unitBase,
+        unitFabric,
+        unitPrint,
+        activePrintZonesCount,
+        unitTotal,
+        grandTotal: unitTotal * state.quantity,
+      };
+    }
+
+    function recordHistorySnapshot() {
+      const statusEl = document.getElementById('autosave-status');
+      if (statusEl) statusEl.textContent = 'Saving...';
+      const clone = JSON.parse(JSON.stringify(state.zonesData));
+      state.history = [...state.history.slice(0, state.historyIndex + 1).slice(-29), clone];
+      state.historyIndex = state.history.length - 1;
+      updateUndoRedoButtons();
+      setTimeout(() => {
+        if (statusEl) statusEl.textContent = 'Saved';
+      }, 400);
+    }
+
+    function updateUndoRedoButtons() {
+      document.getElementById('btn-undo').disabled = state.historyIndex <= 0;
+      document.getElementById('btn-redo').disabled = state.historyIndex >= state.history.length - 1;
+    }
+
+    // =========================================================================
+    // 4. 2D ARTWORK RENDERING ENGINE (SHARED BY 2D CANVAS & 3D UV TEXTURES)
+    // =========================================================================
+    function drawElementOnContext(ctx, el) {
+      ctx.save();
+      ctx.globalAlpha = el.opacity ?? 1;
+      ctx.translate(el.x, el.y);
+      ctx.rotate(((el.rotation || 0) * Math.PI) / 180);
+      if (el.flipX || el.flipY) {
+        ctx.scale(el.flipX ? -1 : 1, el.flipY ? -1 : 1);
+      }
+
+      if (el.shadow) {
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.35)';
+        ctx.shadowBlur = 10;
+        ctx.shadowOffsetX = 3;
+        ctx.shadowOffsetY = 4;
+      }
+
+      if (el.type === 'text') {
+        const fontSize = el.fontSize || 32;
+        const fontWeight = el.fontWeight || '700';
+        const fontFamily = el.fontFamily || 'Georgia, serif';
+        ctx.font = `${fontWeight} ${fontSize}px ${fontFamily}`;
+        ctx.fillStyle = el.fill || '#183D32';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        const text = el.text || 'SWADES';
+        const spacing = el.letterSpacing || 0;
+
+        if (el.vertical) {
+          const chars = text.split('');
+          const lineH = fontSize * 1.05 + spacing * 0.6;
+          const startY = -((chars.length - 1) * lineH) / 2;
+          chars.forEach((ch, idx) => {
+            const cy = startY + idx * lineH;
+            if (el.strokeWidth > 0 && el.strokeColor) {
+              ctx.strokeStyle = el.strokeColor;
+              ctx.lineWidth = el.strokeWidth;
+              ctx.strokeText(ch, 0, cy);
+            }
+            ctx.fillText(ch, 0, cy);
+          });
+        } else if (el.curve && Math.abs(el.curve) > 2) {
+          const chars = text.split('');
+          const charWidths = chars.map((c) => ctx.measureText(c).width + spacing);
+          const totalWidth = charWidths.reduce((a, b) => a + b, 0);
+          const radius = Math.max(60, 260 - Math.abs(el.curve) * 1.7);
+          const sign = el.curve > 0 ? 1 : -1;
+          const totalAngle = totalWidth / radius;
+          let currentAngle = -totalAngle / 2;
+
+          chars.forEach((ch, i) => {
+            const cw = charWidths[i];
+            const charAngle = currentAngle + cw / 2 / radius;
+            ctx.save();
+            ctx.translate(0, sign * radius);
+            ctx.rotate(sign * charAngle);
+            ctx.translate(0, -sign * radius);
+            if (el.strokeWidth > 0 && el.strokeColor) {
+              ctx.strokeStyle = el.strokeColor;
+              ctx.lineWidth = el.strokeWidth;
+              ctx.strokeText(ch, 0, 0);
+            }
+            ctx.fillText(ch, 0, 0);
+            ctx.restore();
+            currentAngle += cw / radius;
+          });
+        } else {
+          const chars = text.split('');
+          const widths = chars.map((c) => ctx.measureText(c).width);
+          const totalW = widths.reduce((a, b) => a + b, 0) + spacing * Math.max(0, chars.length - 1);
+          let cursorX = -totalW / 2;
+          chars.forEach((ch, idx) => {
+            const cx = cursorX + widths[idx] / 2;
+            if (el.strokeWidth > 0 && el.strokeColor) {
+              ctx.strokeStyle = el.strokeColor;
+              ctx.lineWidth = el.strokeWidth;
+              ctx.strokeText(ch, cx, 0);
+            }
+            ctx.fillText(ch, cx, 0);
+            cursorX += widths[idx] + spacing;
+          });
+        }
+      } else if (el.type === 'shape') {
+        const w = el.width || 100;
+        const h = el.height || 100;
+        ctx.fillStyle = el.fill || '#D98A32';
+        ctx.strokeStyle = el.strokeColor || 'transparent';
+        ctx.lineWidth = el.strokeWidth || 0;
+
+        ctx.beginPath();
+        if (el.shapeType === 'circle') {
+          ctx.ellipse(0, 0, w / 2, h / 2, 0, 0, Math.PI * 2);
+        } else if (el.shapeType === 'rect') {
+          ctx.roundRect(-w / 2, -h / 2, w, h, 8);
+        } else if (el.shapeType === 'triangle') {
+          ctx.moveTo(0, -h / 2);
+          ctx.lineTo(w / 2, h / 2);
+          ctx.lineTo(-w / 2, h / 2);
+          ctx.closePath();
+        } else if (el.shapeType === 'star') {
+          const spikes = 5;
+          const outerR = Math.min(w, h) / 2;
+          const innerR = outerR * 0.45;
+          for (let i = 0; i < spikes * 2; i++) {
+            const rad = i % 2 === 0 ? outerR : innerR;
+            const ang = (i * Math.PI) / spikes - Math.PI / 2;
+            const px = Math.cos(ang) * rad;
+            const py = Math.sin(ang) * rad;
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.closePath();
+        } else if (el.shapeType === 'line') {
+          ctx.roundRect(-w / 2, -Math.max(4, h) / 2, w, Math.max(4, h), 3);
+        } else if (el.shapeType === 'arrow') {
+          const shaftH = h * 0.28;
+          const headW = w * 0.36;
+          ctx.moveTo(-w / 2, -shaftH / 2);
+          ctx.lineTo(w / 2 - headW, -shaftH / 2);
+          ctx.lineTo(w / 2 - headW, -h / 2);
+          ctx.lineTo(w / 2, 0);
+          ctx.lineTo(w / 2 - headW, h / 2);
+          ctx.lineTo(w / 2 - headW, shaftH / 2);
+          ctx.lineTo(-w / 2, shaftH / 2);
+          ctx.closePath();
+        }
+        ctx.fill();
+        if (el.strokeWidth > 0 && el.strokeColor) ctx.stroke();
+      } else if (el.type === 'sticker') {
+        const sticker = VECTOR_STICKERS.find((s) => s.id === el.stickerId) || VECTOR_STICKERS[0];
+        ctx.save();
+        ctx.translate(-(el.width || 100) / 2, -(el.height || 100) / 2);
+        sticker.draw(ctx, el.width || 100, el.height || 100, el.fill || '#183D32', el.strokeColor);
+        ctx.restore();
+      } else if (el.type === 'image') {
+        const img = imageCache[el.src];
+        if (img && img.complete) {
+          ctx.drawImage(img, -(el.width || 140) / 2, -(el.height || 140) / 2, el.width || 140, el.height || 140);
+        }
+      }
+
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // 5. THREE.JS 3D PROCEDURAL FABRIC & GARMENT SCULPTOR
+    // =========================================================================
+    function createFabricBumpTexture(fabricId) {
+      const size = 256;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#808080';
+      ctx.fillRect(0, 0, size, size);
+
+      if (fabricId === 'recycled-poly') {
+        for (let y = 0; y < size; y += 6) {
+          for (let x = 0; x < size; x += 6) {
+            const offset = (y / 6) % 2 === 0 ? 0 : 3;
+            ctx.fillStyle = '#a8a8a8';
+            ctx.fillRect((x + offset) % size, y, 3, 3);
+            ctx.fillStyle = '#5c5c5c';
+            ctx.fillRect((x + offset + 3) % size, y + 3, 2, 2);
+          }
+        }
+      } else if (fabricId === 'supima-cotton') {
+        for (let y = 0; y < size; y += 3) {
+          for (let x = 0; x < size; x += 3) {
+            const diag = (x + y) % 6 === 0 ? 168 : 108;
+            ctx.fillStyle = `rgb(${diag},${diag},${diag})`;
+            ctx.fillRect(x, y, 2, 2);
+          }
+        }
+      } else if (fabricId === 'cotton-poly') {
+        for (let y = 0; y < size; y += 4) {
+          for (let x = 0; x < size; x += 4) {
+            const v = (x + y) % 8 === 0 ? 156 : 114;
+            ctx.fillStyle = `rgb(${v},${v},${v})`;
+            ctx.fillRect(x, y, 3, 3);
+          }
+        }
+      } else {
+        for (let y = 0; y < size; y += 4) {
+          for (let x = 0; x < size; x += 4) {
+            const rib = x % 8 < 4 ? 152 : 106;
+            const grain = ((x * 7 + y * 13) % 18) - 9;
+            const c = Math.max(70, Math.min(195, rib + grain));
+            ctx.fillStyle = `rgb(${c},${c},${c})`;
+            ctx.fillRect(x, y, 3, 4);
+          }
+        }
+      }
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      const repeat = fabricId === 'recycled-poly' ? 28 : fabricId === 'supima-cotton' ? 24 : 20;
+      tex.repeat.set(repeat, repeat);
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    function buildGarmentGroup() {
+      const fabricConfig = FABRIC_TYPES.find((f) => f.id === state.fabricType) || FABRIC_TYPES[0];
+      const weightConfig = FABRIC_WEIGHTS.find((w) => w.id === state.fabricWeight) || FABRIC_WEIGHTS[0];
+      const baseColor = new THREE.Color(state.garmentColor);
+      const textures = threeCtx.textures;
+
+      const group = new THREE.Group();
+      const sharedMatProps = {
+        roughness: fabricConfig.roughness,
+        metalness: fabricConfig.id === 'recycled-poly' ? 0.12 : 0.02,
+        bumpMap: textures.bump,
+        bumpScale: fabricConfig.id === 'supima-cotton' ? 0.022 : 0.014,
+      };
+
+      const frontMat = new THREE.MeshStandardMaterial({ ...sharedMatProps, color: 0xffffff, map: textures.front });
+      const backMat = new THREE.MeshStandardMaterial({ ...sharedMatProps, color: 0xffffff, map: textures.back });
+      const leftSleeveMat = new THREE.MeshStandardMaterial({ ...sharedMatProps, color: 0xffffff, map: textures.leftSleeve });
+      const rightSleeveMat = new THREE.MeshStandardMaterial({ ...sharedMatProps, color: 0xffffff, map: textures.rightSleeve });
+      const trimMat = new THREE.MeshStandardMaterial({ ...sharedMatProps, color: baseColor.clone().multiplyScalar(0.92) });
+
+      const isOversized = state.garmentStyle === 'oversized-tee';
+      const isHoodie = state.garmentStyle === 'hoodie';
+      const isShirt = state.garmentStyle === 'oxford-shirt';
+      const thickScale = weightConfig.thickness;
+
+      const torsoHeight = isOversized ? 2.45 : isHoodie ? 2.42 : 2.3;
+      const topWidth = isOversized ? 1.24 : isHoodie ? 1.22 : 1.06;
+      const bottomWidth = isOversized ? 1.22 : isHoodie ? 1.12 : 1.02;
+      const depthZ = (isHoodie ? 0.66 : isOversized ? 0.6 : 0.54) * thickScale;
+
+      function createTorsoHalf(isFront) {
+        const geo = new THREE.PlaneGeometry(2, torsoHeight, 36, 40);
+        const pos = geo.attributes.position;
+        const uv = geo.attributes.uv;
+
+        for (let i = 0; i < pos.count; i++) {
+          const nx = pos.getX(i);
+          const ny = pos.getY(i);
+          const vNorm = (ny + torsoHeight / 2) / torsoHeight;
+
+          const chestCurve = Math.sin(vNorm * Math.PI) * 0.05;
+          const halfW = THREE.MathUtils.lerp(bottomWidth, topWidth, Math.pow(vNorm, 0.85)) + chestCurve;
+
+          let yOffset = 0;
+          const neckDist = Math.abs(nx);
+          if (vNorm > 0.86 && neckDist < 0.36) {
+            const scoopFactor = Math.cos((neckDist / 0.36) * (Math.PI / 2));
+            const maxScoop = isFront ? (isHoodie ? 0.14 : 0.24) : 0.07;
+            yOffset = -scoopFactor * maxScoop * ((vNorm - 0.86) / 0.14);
+          }
+
+          if (vNorm > 0.82 && neckDist >= 0.36) {
+            const slope = ((neckDist - 0.36) / 0.64) * ((vNorm - 0.82) / 0.18);
+            yOffset -= slope * 0.14;
+          }
+
+          const theta = nx * (Math.PI / 2);
+          const x = Math.sin(theta) * halfW;
+          const foldWave =
+            Math.sin(nx * 9.0 + vNorm * 5.0) * 0.012 * (1 - vNorm * 0.5) +
+            Math.cos(vNorm * 14.0) * 0.006;
+          const zMag = Math.cos(theta) * depthZ + foldWave;
+          const z = isFront ? zMag : -zMag;
+
+          pos.setXYZ(i, x, ny + yOffset, z);
+          const u = isFront ? (nx + 1) * 0.5 : 1 - (nx + 1) * 0.5;
+          uv.setXY(i, u, vNorm);
+        }
+
+        if (!isFront) {
+          const idx = geo.index.array;
+          for (let i = 0; i < idx.length; i += 3) {
+            const tmp = idx[i + 1];
+            idx[i + 1] = idx[i + 2];
+            idx[i + 2] = tmp;
+          }
+        }
+
+        geo.computeVertexNormals();
+        return new THREE.Mesh(geo, isFront ? frontMat : backMat);
+      }
+
+      const frontMesh = createTorsoHalf(true);
+      const backMesh = createTorsoHalf(false);
+      frontMesh.castShadow = true;
+      frontMesh.receiveShadow = true;
+      backMesh.castShadow = true;
+      backMesh.receiveShadow = true;
+      group.add(frontMesh, backMesh);
+
+      const isLongSleeve = isHoodie || isShirt;
+      const sleeveLen = isLongSleeve ? 1.55 : isOversized ? 0.92 : 0.74;
+      const sleeveTopR = isOversized ? 0.44 : isHoodie ? 0.45 : 0.38;
+      const sleeveBotR = isLongSleeve ? 0.25 : isOversized ? 0.37 : 0.31;
+
+      function createSleeve(isLeft) {
+        const sign = isLeft ? 1 : -1;
+        const geo = new THREE.CylinderGeometry(sleeveTopR, sleeveBotR, sleeveLen, 28, 18, true);
+        const pos = geo.attributes.position;
+        const uv = geo.attributes.uv;
+
+        for (let i = 0; i < pos.count; i++) {
+          const px = pos.getX(i);
+          const py = pos.getY(i);
+          const pz = pos.getZ(i);
+          const t = (py + sleeveLen / 2) / sleeveLen;
+          const wrinkle = Math.sin(t * 16) * 0.008 * (1 - t);
+          pos.setXYZ(i, px * (1 + wrinkle), py, pz * 0.86 * (1 + wrinkle));
+
+          const angle = Math.atan2(pz, px);
+          const u = 0.5 + (angle / Math.PI) * 0.5;
+          uv.setXY(i, isLeft ? u : 1 - u, t);
+        }
+        geo.computeVertexNormals();
+        const mesh = new THREE.Mesh(geo, isLeft ? leftSleeveMat : rightSleeveMat);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+
+        const angleZ = isLongSleeve ? sign * 0.42 : isOversized ? sign * 0.62 : sign * 0.68;
+        const shoulderX = sign * (topWidth * 0.88 + Math.sin(Math.abs(angleZ)) * (sleeveLen * 0.45));
+        const shoulderY = torsoHeight * 0.36 - Math.cos(Math.abs(angleZ)) * (sleeveLen * 0.42);
+
+        mesh.position.set(shoulderX, shoulderY, 0);
+        mesh.rotation.z = angleZ;
+        return mesh;
+      }
+
+      group.add(createSleeve(true));
+      group.add(createSleeve(false));
+
+      if (isHoodie) {
+        const hoodGeo = new THREE.SphereGeometry(0.56, 28, 22, 0, Math.PI * 2, 0, Math.PI * 0.68);
+        const hoodMesh = new THREE.Mesh(hoodGeo, trimMat);
+        hoodMesh.position.set(0, torsoHeight * 0.54, -0.14);
+        hoodMesh.rotation.x = -0.35;
+        hoodMesh.scale.set(0.95, 1.05, 1.15);
+        hoodMesh.castShadow = true;
+        group.add(hoodMesh);
+
+        const pocketGeo = new THREE.BoxGeometry(0.92, 0.52, 0.14);
+        const pocketMesh = new THREE.Mesh(pocketGeo, trimMat);
+        pocketMesh.position.set(0, -torsoHeight * 0.24, depthZ * 0.94);
+        group.add(pocketMesh);
+
+        const hemGeo = new THREE.CylinderGeometry(bottomWidth * 0.96, bottomWidth * 0.93, 0.16, 32, 1, true);
+        hemGeo.scale(1, 1, depthZ / bottomWidth);
+        const hemMesh = new THREE.Mesh(hemGeo, trimMat);
+        hemMesh.position.set(0, -torsoHeight * 0.48, 0);
+        group.add(hemMesh);
+      } else if (isShirt) {
+        const collarGeo = new THREE.TorusGeometry(0.36, 0.065, 14, 32, Math.PI * 1.65);
+        const collarMesh = new THREE.Mesh(collarGeo, trimMat);
+        collarMesh.position.set(0, torsoHeight * 0.45, 0.04);
+        collarMesh.rotation.set(Math.PI * 0.44, 0, Math.PI * 0.68);
+        group.add(collarMesh);
+
+        const placketGeo = new THREE.BoxGeometry(0.11, torsoHeight * 0.84, 0.04);
+        const placketMesh = new THREE.Mesh(placketGeo, trimMat);
+        placketMesh.position.set(0, 0.02, depthZ * 0.99);
+        group.add(placketMesh);
+
+        const btnMat = new THREE.MeshStandardMaterial({ color: 0xebe6dc, roughness: 0.3 });
+        for (let b = 0; b < 5; b++) {
+          const btn = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.015, 12), btnMat);
+          btn.rotation.x = Math.PI / 2;
+          btn.position.set(0, torsoHeight * 0.3 - b * 0.32, depthZ * 1.02);
+          group.add(btn);
+        }
+      } else {
+        const neckGeo = new THREE.TorusGeometry(0.36, 0.048, 14, 36);
+        const neckMesh = new THREE.Mesh(neckGeo, trimMat);
+        neckMesh.position.set(0, torsoHeight * 0.435, 0.02);
+        neckMesh.rotation.x = Math.PI * 0.44;
+        neckMesh.scale.set(1.02, 1.18, 1);
+        group.add(neckMesh);
+      }
+
+      return group;
+    }
+
+    function rebuild3DGarment() {
+      if (!threeCtx.scene || !threeCtx.textures) return;
+      if (threeCtx.garmentGroup) threeCtx.scene.remove(threeCtx.garmentGroup);
+      if (threeCtx.textures.bump) threeCtx.textures.bump.dispose();
+      threeCtx.textures.bump = createFabricBumpTexture(state.fabricType);
+      threeCtx.garmentGroup = buildGarmentGroup();
+      threeCtx.scene.add(threeCtx.garmentGroup);
+      update3DGarmentTextures();
+    }
+
+    function update3DGarmentTextures() {
+      const textures = threeCtx.textures;
+      if (!textures) return;
+
+      const paintZone = (canvas, renderFn) => {
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = state.garmentColor;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = 'rgba(255,255,255,0.025)';
+        for (let i = 0; i < canvas.height; i += 6) {
+          ctx.fillRect(0, i, canvas.width, 1);
+        }
+        renderFn(ctx, canvas.width, canvas.height);
+      };
+
+      // Front Torso (Full Front + Front Chest)
+      paintZone(textures.frontCanvas, (ctx, W, H) => {
+        ctx.save();
+        ctx.translate(W * 0.27, H * 0.22);
+        const scaleFull = (W * 0.46) / 460;
+        ctx.scale(scaleFull, scaleFull);
+        (state.zonesData.fullFront || []).forEach((el) => {
+          if (!el.hidden) drawElementOnContext(ctx, el);
+        });
+        ctx.restore();
+
+        ctx.save();
+        ctx.translate(W * 0.31, H * 0.21);
+        const scaleChest = (W * 0.38) / 420;
+        ctx.scale(scaleChest, scaleChest);
+        (state.zonesData.frontChest || []).forEach((el) => {
+          if (!el.hidden) drawElementOnContext(ctx, el);
+        });
+        ctx.restore();
+      });
+      textures.front.needsUpdate = true;
+
+      // Back Torso
+      paintZone(textures.backCanvas, (ctx, W, H) => {
+        ctx.save();
+        ctx.translate(W * 0.27, H * 0.2);
+        const scaleBack = (W * 0.46) / 460;
+        ctx.scale(scaleBack, scaleBack);
+        (state.zonesData.back || []).forEach((el) => {
+          if (!el.hidden) drawElementOnContext(ctx, el);
+        });
+        ctx.restore();
+      });
+      textures.back.needsUpdate = true;
+
+      // Left Sleeve
+      paintZone(textures.leftSleeveCanvas, (ctx, W, H) => {
+        ctx.save();
+        ctx.translate(W * 0.25, H * 0.25);
+        const s = (W * 0.5) / 380;
+        ctx.scale(s, s);
+        (state.zonesData.leftSleeve || []).forEach((el) => {
+          if (!el.hidden) drawElementOnContext(ctx, el);
+        });
+        ctx.restore();
+      });
+      textures.leftSleeve.needsUpdate = true;
+
+      // Right Sleeve
+      paintZone(textures.rightSleeveCanvas, (ctx, W, H) => {
+        ctx.save();
+        ctx.translate(W * 0.25, H * 0.25);
+        const s = (W * 0.5) / 380;
+        ctx.scale(s, s);
+        (state.zonesData.rightSleeve || []).forEach((el) => {
+          if (!el.hidden) drawElementOnContext(ctx, el);
+        });
+        ctx.restore();
+      });
+      textures.rightSleeve.needsUpdate = true;
+    }
+
+    function initThreeJS() {
+      const container = document.getElementById('three-stage-container');
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(
+        36,
+        container.clientWidth / Math.max(1, container.clientHeight),
+        0.1,
+        100
+      );
+      camera.position.set(0, 0.1, 4.2);
+
+      const renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        alpha: true,
+        preserveDrawingBuffer: true,
+      });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(container.clientWidth, container.clientHeight);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.08;
+      container.appendChild(renderer.domElement);
+
+      // Studio 3-Point Lighting
+      scene.add(new THREE.AmbientLight(0xfff9f0, 0.78));
+
+      const keyLight = new THREE.DirectionalLight(0xfffdf8, 1.05);
+      keyLight.position.set(2.8, 3.8, 4.2);
+      keyLight.castShadow = true;
+      keyLight.shadow.mapSize.width = 1024;
+      keyLight.shadow.mapSize.height = 1024;
+      scene.add(keyLight);
+
+      const rimLight = new THREE.DirectionalLight(0xd98a32, 0.38);
+      rimLight.position.set(-3.4, 2.2, -3.2);
+      scene.add(rimLight);
+
+      const fillLight = new THREE.DirectionalLight(0xeef4f2, 0.42);
+      fillLight.position.set(-2.5, -1.5, 2.5);
+      scene.add(fillLight);
+
+      // Ground Contact Shadow Disc
+      const shadowDisc = new THREE.Mesh(
+        new THREE.CircleGeometry(1.35, 36),
+        new THREE.MeshBasicMaterial({ color: 0x183d32, transparent: true, opacity: 0.09 })
+      );
+      shadowDisc.rotation.x = -Math.PI / 2;
+      shadowDisc.position.y = -1.58;
+      scene.add(shadowDisc);
+
+      const makeZoneTex = (w, h) => {
+        const c = document.createElement('canvas');
+        c.width = w;
+        c.height = h;
+        const t = new THREE.CanvasTexture(c);
+        t.anisotropy = 4;
+        return { canvas: c, tex: t };
+      };
+
+      const frontT = makeZoneTex(1024, 1024);
+      const backT = makeZoneTex(1024, 1024);
+      const leftT = makeZoneTex(512, 512);
+      const rightT = makeZoneTex(512, 512);
+
+      threeCtx.scene = scene;
+      threeCtx.camera = camera;
+      threeCtx.renderer = renderer;
+      threeCtx.textures = {
+        frontCanvas: frontT.canvas,
+        front: frontT.tex,
+        backCanvas: backT.canvas,
+        back: backT.tex,
+        leftSleeveCanvas: leftT.canvas,
+        leftSleeve: leftT.tex,
+        rightSleeveCanvas: rightT.canvas,
+        rightSleeve: rightT.tex,
+        bump: createFabricBumpTexture(state.fabricType),
+      };
+
+      // Mouse & Touch Orbit Controls
+      const dom = renderer.domElement;
+      const onDown = (e) => {
+        const cx = e.touches ? e.touches[0].clientX : e.clientX;
+        const cy = e.touches ? e.touches[0].clientY : e.clientY;
+        threeCtx.isDragging = true;
+        threeCtx.lastMouseX = cx;
+        threeCtx.lastMouseY = cy;
+      };
+      const onMove = (e) => {
+        if (!threeCtx.isDragging) return;
+        const cx = e.touches ? e.touches[0].clientX : e.clientX;
+        const cy = e.touches ? e.touches[0].clientY : e.clientY;
+        threeCtx.targetRotY += (cx - threeCtx.lastMouseX) * 0.011;
+        threeCtx.targetRotX = THREE.MathUtils.clamp(
+          threeCtx.targetRotX + (cy - threeCtx.lastMouseY) * 0.008,
+          -0.55,
+          0.65
+        );
+        threeCtx.lastMouseX = cx;
+        threeCtx.lastMouseY = cy;
+      };
+      const onUp = () => {
+        threeCtx.isDragging = false;
+      };
+      const onWheel = (e) => {
+        e.preventDefault();
+        threeCtx.zoom = THREE.MathUtils.clamp(threeCtx.zoom + e.deltaY * 0.0025, 2.6, 6.2);
+      };
+
+      dom.addEventListener('mousedown', onDown);
+      window.addEventListener('mousemove', onMove);
+      window.addEventListener('mouseup', onUp);
+      dom.addEventListener('touchstart', onDown, { passive: true });
+      window.addEventListener('touchmove', onMove, { passive: true });
+      window.addEventListener('touchend', onUp);
+      dom.addEventListener('wheel', onWheel, { passive: false });
+
+      window.addEventListener('resize', resizeThreeStage);
+
+      rebuild3DGarment();
+
+      const clock = new THREE.Clock();
+      function animate() {
+        requestAnimationFrame(animate);
+        const elapsed = clock.getElapsedTime();
+
+        threeCtx.rotX += (threeCtx.targetRotX - threeCtx.rotX) * 0.12;
+        threeCtx.rotY += (threeCtx.targetRotY - threeCtx.rotY) * 0.12;
+        camera.position.z += (threeCtx.zoom - camera.position.z) * 0.14;
+
+        if (threeCtx.garmentGroup) {
+          const floatY = threeCtx.autoFloat ? Math.sin(elapsed * 1.8) * 0.055 : 0;
+          const sway = threeCtx.autoFloat && !threeCtx.isDragging ? Math.sin(elapsed * 0.9) * 0.04 : 0;
+          threeCtx.garmentGroup.position.y = floatY;
+          threeCtx.garmentGroup.rotation.x = threeCtx.rotX;
+          threeCtx.garmentGroup.rotation.y = threeCtx.rotY + sway;
+          shadowDisc.scale.setScalar(1 - floatY * 1.4);
+        }
+        renderer.render(scene, camera);
+      }
+      animate();
+    }
+
+    function resizeThreeStage() {
+      const container = document.getElementById('three-stage-container');
+      if (!container || !threeCtx.camera || !threeCtx.renderer) return;
+      const w = container.clientWidth;
+      const h = Math.max(1, container.clientHeight);
+      threeCtx.camera.aspect = w / h;
+      threeCtx.camera.updateProjectionMatrix();
+      threeCtx.renderer.setSize(w, h);
+    }
+
+    // =========================================================================
+    // 6. 2D INTERACTIVE CANVAS ENGINE
+    // =========================================================================
+    function render2DCanvas() {
+      const canvas = document.getElementById('editor-2d-canvas');
+      if (!canvas) return;
+      const zone = getActiveZone();
+      if (canvas.width !== zone.width || canvas.height !== zone.height) {
+        canvas.width = zone.width;
+        canvas.height = zone.height;
+      }
+      const ctx = canvas.getContext('2d');
+      const W = zone.width;
+      const H = zone.height;
+
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = state.garmentColor;
+      ctx.fillRect(0, 0, W, H);
+
+      // Subtle weave grid
+      const darkGarment = GARMENT_COLORS.find((c) => c.hex === state.garmentColor)?.isDark;
+      ctx.strokeStyle = darkGarment ? 'rgba(255,255,255,0.04)' : 'rgba(24,61,50,0.05)';
+      ctx.lineWidth = 1;
+      for (let x = 0; x < W; x += 20) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, H);
+        ctx.stroke();
+      }
+      for (let y = 0; y < H; y += 20) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(W, y);
+        ctx.stroke();
+      }
+
+      // Check out-of-bounds warning
+      const elements = getCurrentElements();
+      const m = zone.safeMargin;
+      const outOfBounds = elements.some((el) => {
+        if (el.hidden) return false;
+        const hw = (el.width || 100) / 2;
+        const hh = (el.height || 40) / 2;
+        return el.x - hw < m - 4 || el.x + hw > W - m + 4 || el.y - hh < m - 4 || el.y + hh > H - m + 4;
+      });
+
+      const warnBanner = document.getElementById('bounds-warning-banner');
+      const zoomWrap = document.getElementById('canvas-zoom-wrapper');
+      if (outOfBounds) {
+        warnBanner.classList.remove('hidden');
+        document.getElementById('bounds-warning-text').textContent =
+          `Artwork extends beyond the ${zone.label} printable boundary. Resize or center inside the dashed guide.`;
+        zoomWrap.style.borderColor = BRAND.terracotta;
+      } else {
+        warnBanner.classList.add('hidden');
+        zoomWrap.style.borderColor = 'rgba(24,61,50,0.2)';
+      }
+
+      // Dashed safe zone border
+      ctx.save();
+      ctx.setLineDash([6, 4]);
+      ctx.strokeStyle = outOfBounds ? BRAND.terracotta : BRAND.saffron;
+      ctx.lineWidth = 1.6;
+      ctx.strokeRect(m, m, W - m * 2, H - m * 2);
+      ctx.restore();
+
+      // Render layers
+      elements.forEach((el) => {
+        if (!el.hidden) drawElementOnContext(ctx, el);
+      });
+
+      // Center snapping lines
+      if (snapLines.v) {
+        ctx.save();
+        ctx.strokeStyle = BRAND.saffron;
+        ctx.lineWidth = 1.2;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        ctx.moveTo(W / 2, 0);
+        ctx.lineTo(W / 2, H);
+        ctx.stroke();
+        ctx.restore();
+      }
+      if (snapLines.h) {
+        ctx.save();
+        ctx.strokeStyle = BRAND.saffron;
+        ctx.lineWidth = 1.2;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        ctx.moveTo(0, H / 2);
+        ctx.lineTo(W, H / 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Selection bounding box & resize/rotate handles
+      const sel = getSelectedElement();
+      if (sel && !sel.hidden) {
+        const bw = sel.width || 120;
+        const bh = sel.height || 50;
+        ctx.save();
+        ctx.translate(sel.x, sel.y);
+        ctx.rotate(((sel.rotation || 0) * Math.PI) / 180);
+        ctx.strokeStyle = sel.locked ? BRAND.terracotta : BRAND.saffron;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(-bw / 2, -bh / 2, bw, bh);
+
+        if (!sel.locked) {
+          [
+            [-bw / 2, -bh / 2],
+            [bw / 2, -bh / 2],
+            [bw / 2, bh / 2],
+            [-bw / 2, bh / 2],
+          ].forEach(([cx, cy]) => {
+            ctx.fillStyle = '#FFFFFF';
+            ctx.strokeStyle = BRAND.forest;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(cx, cy, 5.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+          });
+
+          ctx.beginPath();
+          ctx.moveTo(0, -bh / 2);
+          ctx.lineTo(0, -bh / 2 - 22);
+          ctx.strokeStyle = BRAND.saffron;
+          ctx.stroke();
+
+          ctx.fillStyle = BRAND.saffron;
+          ctx.strokeStyle = '#FFFFFF';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(0, -bh / 2 - 22, 6, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+    }
+
+    function syncAllCanvases() {
+      render2DCanvas();
+      update3DGarmentTextures();
+    }
+
+    function init2DCanvasEvents() {
+      const canvas = document.getElementById('editor-2d-canvas');
+
+      const getCoords = (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const zone = getActiveZone();
+        const cx = e.touches ? e.touches[0].clientX : e.clientX;
+        const cy = e.touches ? e.touches[0].clientY : e.clientY;
+        return {
+          x: ((cx - rect.left) / rect.width) * zone.width,
+          y: ((cy - rect.top) / rect.height) * zone.height,
+        };
+      };
+
+      const onDown = (e) => {
+        const pt = getCoords(e);
+        const sel = getSelectedElement();
+
+        if (sel && !sel.locked && !sel.hidden) {
+          const rad = -((sel.rotation || 0) * Math.PI) / 180;
+          const dx = pt.x - sel.x;
+          const dy = pt.y - sel.y;
+          const lx = dx * Math.cos(rad) - dy * Math.sin(rad);
+          const ly = dx * Math.sin(rad) + dy * Math.cos(rad);
+          const bw = sel.width || 120;
+          const bh = sel.height || 50;
+
+          if (Math.hypot(lx, ly - (-bh / 2 - 22)) <= 13) {
+            dragState = { mode: 'rotate', id: sel.id };
+            return;
+          }
+          const corners = [
+            [-bw / 2, -bh / 2],
+            [bw / 2, -bh / 2],
+            [bw / 2, bh / 2],
+            [-bw / 2, bh / 2],
+          ];
+          if (corners.some(([cx, cy]) => Math.hypot(lx - cx, ly - cy) <= 12)) {
+            dragState = {
+              mode: 'resize',
+              id: sel.id,
+              startDist: Math.max(15, Math.hypot(dx, dy)),
+              origW: bw,
+              origH: bh,
+              origFontSize: sel.fontSize || 32,
+            };
+            return;
+          }
+        }
+
+        const elements = getCurrentElements();
+        for (let i = elements.length - 1; i >= 0; i--) {
+          const el = elements[i];
+          if (el.hidden) continue;
+          const rad = -((el.rotation || 0) * Math.PI) / 180;
+          const dx = pt.x - el.x;
+          const dy = pt.y - el.y;
+          const lx = dx * Math.cos(rad) - dy * Math.sin(rad);
+          const ly = dx * Math.sin(rad) + dy * Math.cos(rad);
+          const bw = (el.width || 120) / 2 + 8;
+          const bh = (el.height || 50) / 2 + 8;
+
+          if (Math.abs(lx) <= bw && Math.abs(ly) <= bh) {
+            state.selectedElementId = el.id;
+            if (!el.locked) {
+              dragState = {
+                mode: 'move',
+                id: el.id,
+                offsetX: pt.x - el.x,
+                offsetY: pt.y - el.y,
+              };
+            }
+            render2DCanvas();
+            renderRightInspector();
+            return;
+          }
+        }
+
+        state.selectedElementId = null;
+        render2DCanvas();
+        renderRightInspector();
+      };
+
+      const onMove = (e) => {
+        if (!dragState) return;
+        const pt = getCoords(e);
+        const zone = getActiveZone();
+        const el = getCurrentElements().find((item) => item.id === dragState.id);
+        if (!el) return;
+
+        if (dragState.mode === 'move') {
+          let nx = pt.x - dragState.offsetX;
+          let ny = pt.y - dragState.offsetY;
+          const cx = zone.width / 2;
+          const cy = zone.height / 2;
+
+          if (Math.abs(nx - cx) < 8) {
+            nx = cx;
+            snapLines.v = true;
+          } else {
+            snapLines.v = false;
+          }
+          if (Math.abs(ny - cy) < 8) {
+            ny = cy;
+            snapLines.h = true;
+          } else {
+            snapLines.h = false;
+          }
+          el.x = Math.round(nx);
+          el.y = Math.round(ny);
+        } else if (dragState.mode === 'resize') {
+          const dist = Math.max(15, Math.hypot(pt.x - el.x, pt.y - el.y));
+          const scale = dist / dragState.startDist;
+          el.width = Math.max(24, Math.round(dragState.origW * scale));
+          el.height = Math.max(20, Math.round(dragState.origH * scale));
+          if (el.type === 'text') {
+            el.fontSize = Math.max(10, Math.min(120, Math.round(dragState.origFontSize * scale)));
+          }
+        } else if (dragState.mode === 'rotate') {
+          const angle = (Math.atan2(pt.y - el.y, pt.x - el.x) * 180) / Math.PI + 90;
+          el.rotation = Math.abs(angle % 45) < 4 ? Math.round(angle / 45) * 45 : Math.round(angle);
+        }
+
+        syncAllCanvases();
+      };
+
+      const onUp = () => {
+        if (dragState) {
+          dragState = null;
+          snapLines = { v: false, h: false };
+          recordHistorySnapshot();
+          render2DCanvas();
+          renderRightInspector();
+        }
+      };
+
+      canvas.addEventListener('mousedown', onDown);
+      window.addEventListener('mousemove', onMove);
+      window.addEventListener('mouseup', onUp);
+      canvas.addEventListener('touchstart', onDown, { passive: true });
+      window.addEventListener('touchmove', onMove, { passive: true });
+      window.addEventListener('touchend', onUp);
+    }
+
+    // =========================================================================
+    // 7. ELEMENT MUTATIONS & UPLOAD / BACKGROUND REMOVAL
+    // =========================================================================
+    function addElementToZone(props) {
+      const zone = getActiveZone();
+      const id = `el-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+      const el = {
+        id,
+        x: zone.width / 2,
+        y: zone.height / 2,
+        rotation: 0,
+        opacity: 1,
+        locked: false,
+        hidden: false,
+        ...props,
+      };
+      state.zonesData[state.activeZoneId].push(el);
+      state.selectedElementId = id;
+      recordHistorySnapshot();
+      syncAllCanvases();
+      renderPrintZonesBar();
+      renderRightInspector();
+      if (state.activeToolTab === 'layers') renderLeftDrawer();
+    }
+
+    function deleteElementById(id) {
+      state.zonesData[state.activeZoneId] = getCurrentElements().filter((e) => e.id !== id);
+      if (state.selectedElementId === id) state.selectedElementId = null;
+      recordHistorySnapshot();
+      syncAllCanvases();
+      renderPrintZonesBar();
+      renderRightInspector();
+      if (state.activeToolTab === 'layers') renderLeftDrawer();
+    }
+
+    function duplicateElementById(id) {
+      const target = getCurrentElements().find((e) => e.id === id);
+      if (!target) return;
+      const zone = getActiveZone();
+      const copy = JSON.parse(JSON.stringify(target));
+      delete copy.id;
+      copy.x = Math.min(zone.width - 40, target.x + 22);
+      copy.y = Math.min(zone.height - 40, target.y + 22);
+      addElementToZone(copy);
+      showToast('Layer duplicated');
+    }
+
+    function removeSolidBackgroundFromImage(el) {
+      if (!el || el.type !== 'image') return;
+      const img = imageCache[el.src];
+      if (!img) return;
+
+      const off = document.createElement('canvas');
+      off.width = img.naturalWidth || img.width;
+      off.height = img.naturalHeight || img.height;
+      const ctx = off.getContext('2d');
+      ctx.drawImage(img, 0, 0);
+
+      const imgData = ctx.getImageData(0, 0, off.width, off.height);
+      const data = imgData.data;
+      const bgR = data[0], bgG = data[1], bgB = data[2];
+      const tolerance = 54;
+
+      for (let i = 0; i < data.length; i += 4) {
+        const dist = Math.hypot(data[i] - bgR, data[i + 1] - bgG, data[i + 2] - bgB);
+        if (dist < tolerance) {
+          data[i + 3] = 0;
+        } else if (dist < tolerance + 20) {
+          data[i + 3] = Math.round(((dist - tolerance) / 20) * data[i + 3]);
+        }
+      }
+      ctx.putImageData(imgData, 0, 0);
+      const newSrc = off.toDataURL('image/png');
+      const cleanImg = new Image();
+      cleanImg.onload = () => {
+        imageCache[newSrc] = cleanImg;
+        el.src = newSrc;
+        recordHistorySnapshot();
+        syncAllCanvases();
+        showToast('Background removed cleanly');
+      };
+      cleanImg.src = newSrc;
+    }
+
+    // =========================================================================
+    // 8. UI RENDERING: PRINT ZONES BAR, LEFT DRAWER & RIGHT INSPECTOR
+    // =========================================================================
+    function renderPrintZonesBar() {
+      const bar = document.getElementById('print-zones-bar');
+      bar.innerHTML = PRINT_ZONES.map((zone) => {
+        const active = zone.id === state.activeZoneId;
+        const count = (state.zonesData[zone.id] || []).filter((e) => !e.hidden).length;
+        return `
+          <button data-zone="${zone.id}" class="zone-pill-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 transition ${
+            active ? 'bg-[#183D32] text-[#F5F0E6]' : 'bg-[#183D32]/5 text-[#242522] hover:bg-[#183D32]/10'
+          }">
+            <span>${zone.label}</span>
+            ${
+              count > 0
+                ? `<span class="px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
+                    active ? 'bg-[#D98A32] text-[#183D32]' : 'bg-[#183D32] text-[#F5F0E6]'
+                  }">${count}</span>`
+                : ''
+            }
+          </button>
+        `;
+      }).join('');
+
+      document.getElementById('active-zone-heading').textContent = `${getActiveZone().label} · Print Canvas`;
+
+      bar.querySelectorAll('.zone-pill-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.activeZoneId = btn.dataset.zone;
+          state.selectedElementId = null;
+          const z = getActiveZone();
+          if (z.cameraView === 'front') { threeCtx.targetRotX = 0.06; threeCtx.targetRotY = 0; }
+          else if (z.cameraView === 'back') { threeCtx.targetRotX = 0.06; threeCtx.targetRotY = Math.PI; }
+          else if (z.cameraView === 'left') { threeCtx.targetRotX = 0.06; threeCtx.targetRotY = -Math.PI / 2; }
+          else if (z.cameraView === 'right') { threeCtx.targetRotX = 0.06; threeCtx.targetRotY = Math.PI / 2; }
+
+          renderPrintZonesBar();
+          render2DCanvas();
+          renderRightInspector();
+          if (state.activeToolTab === 'layers') renderLeftDrawer();
+        });
+      });
+    }
+
+    function renderLeftDrawer() {
+      const container = document.getElementById('tool-drawer-content');
+      const tab = state.activeToolTab;
+
+      // Update rail active styling
+      document.querySelectorAll('.tool-tab-btn').forEach((btn) => {
+        const isAct = btn.dataset.tab === tab;
+        btn.className = `tool-tab-btn flex flex-col items-center justify-center gap-1 px-2.5 py-2.5 rounded-xl text-[11px] font-semibold transition min-w-[60px] ${
+          isAct ? 'bg-[#183D32] text-[#F5F0E6] shadow-sm' : 'opacity-75 hover:opacity-100 hover:bg-black/5 text-[#242522]'
+        }`;
+        const icon = btn.querySelector('svg');
+        if (icon) icon.style.color = isAct ? BRAND.saffron : '';
+      });
+
+      if (tab === 'garment') {
+        container.innerHTML = `
+          <div class="space-y-4">
+            <div>
+              <span class="text-[10px] font-bold uppercase tracking-widest opacity-60">INDIAN HERITAGE · STREETWEAR</span>
+              <h2 class="font-heritage text-lg font-bold text-[#183D32]">Garment & Weave</h2>
+            </div>
+
+            <div class="space-y-1.5">
+              <label class="text-xs font-bold uppercase tracking-wider opacity-75">1. Apparel Silhouette</label>
+              <div class="grid grid-cols-1 gap-1.5">
+                ${GARMENT_STYLES.map((st) => {
+                  const act = state.garmentStyle === st.id;
+                  return `
+                    <button data-style="${st.id}" class="garment-style-btn text-left p-2.5 rounded-xl border transition flex items-center justify-between ${
+                      act ? 'border-[#183D32] bg-[#183D32]/10 shadow-sm' : 'border-[#183D32]/15 bg-white/60 hover:bg-white'
+                    }">
+                      <div>
+                        <div class="text-xs font-bold">${st.name}</div>
+                        <div class="text-[11px] opacity-70">${st.desc}</div>
+                      </div>
+                      <span class="text-xs font-bold px-2 py-0.5 rounded-md ${
+                        act ? 'bg-[#183D32] text-[#F5F0E6]' : 'bg-[#183D32]/10 text-[#183D32]'
+                      }">₹${st.basePrice}</span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <div class="space-y-1.5">
+              <label class="text-xs font-bold uppercase tracking-wider opacity-75">2. Natural Dye Palette</label>
+              <div class="grid grid-cols-3 gap-2">
+                ${GARMENT_COLORS.map((c) => {
+                  const act = state.garmentColor === c.hex;
+                  return `
+                    <button data-color="${c.hex}" class="garment-color-btn flex items-center gap-2 p-2 rounded-xl border text-left transition ${
+                      act ? 'ring-2 ring-[#D98A32] border-[#D98A32] bg-white' : 'border-[#183D32]/15 bg-white/60 hover:bg-white'
+                    }">
+                      <span class="w-5 h-5 rounded-full shrink-0 border border-black/20" style="background-color:${c.hex}"></span>
+                      <span class="text-[11px] font-semibold leading-tight truncate">${c.name.split(' ')[1] || c.name}</span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <div class="space-y-1.5">
+              <label class="text-xs font-bold uppercase tracking-wider opacity-75">3. Fabric Composition (Live 3D Texture)</label>
+              <div class="space-y-1.5">
+                ${FABRIC_TYPES.map((fab) => {
+                  const act = state.fabricType === fab.id;
+                  return `
+                    <button data-fabric="${fab.id}" class="garment-fabric-btn w-full text-left p-2.5 rounded-xl border transition ${
+                      act ? 'border-[#D98A32] bg-white shadow-xs' : 'border-[#183D32]/15 bg-white/55 hover:bg-white'
+                    }">
+                      <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold">${fab.name}</span>
+                        <span class="text-[11px] font-semibold text-[#D98A32]">${fab.priceAdd === 0 ? 'Included' : '+₹' + fab.priceAdd}</span>
+                      </div>
+                      <p class="text-[11px] opacity-70 mt-0.5">${fab.desc}</p>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <div class="space-y-1.5">
+              <label class="text-xs font-bold uppercase tracking-wider opacity-75">4. Fabric Weight (GSM)</label>
+              <div class="grid grid-cols-3 gap-1.5">
+                ${FABRIC_WEIGHTS.map((w) => {
+                  const act = state.fabricWeight === w.id;
+                  return `
+                    <button data-weight="${w.id}" class="garment-weight-btn p-2 rounded-xl border text-center transition ${
+                      act ? 'bg-[#183D32] text-[#F5F0E6] border-[#183D32]' : 'bg-white/65 border-[#183D32]/15'
+                    }">
+                      <div class="text-[11px] font-bold">${w.label.split(' · ')[0]}</div>
+                      <div class="text-[10px] opacity-75">${w.priceAdd === 0 ? 'Base' : '+₹' + w.priceAdd}</div>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <div class="space-y-1.5">
+              <label class="text-xs font-bold uppercase tracking-wider opacity-75">5. Print Method</label>
+              <div class="space-y-1.5">
+                ${PRINT_METHODS.map((pm) => {
+                  const act = state.printMethod === pm.id;
+                  return `
+                    <button data-method="${pm.id}" class="garment-method-btn w-full text-left p-2 rounded-xl border transition ${
+                      act ? 'border-[#183D32] bg-[#183D32]/10' : 'border-[#183D32]/15 bg-white/55'
+                    }">
+                      <div class="flex justify-between text-xs font-bold">
+                        <span>${pm.name}</span>
+                        <span>₹${pm.pricePerZone}/zone</span>
+                      </div>
+                      <div class="text-[10px] opacity-70">${pm.desc}</div>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          </div>
+        `;
+
+        container.querySelectorAll('.garment-style-btn').forEach((b) =>
+          b.addEventListener('click', () => {
+            state.garmentStyle = b.dataset.style;
+            rebuild3DGarment();
+            renderLeftDrawer();
+            renderRightInspector();
+          })
+        );
+        container.querySelectorAll('.garment-color-btn').forEach((b) =>
+          b.addEventListener('click', () => {
+            state.garmentColor = b.dataset.color;
+            rebuild3DGarment();
+            syncAllCanvases();
+            renderLeftDrawer();
+          })
+        );
+        container.querySelectorAll('.garment-fabric-btn').forEach((b) =>
+          b.addEventListener('click', () => {
+            state.fabricType = b.dataset.fabric;
+            rebuild3DGarment();
+            renderLeftDrawer();
+            renderRightInspector();
+          })
+        );
+        container.querySelectorAll('.garment-weight-btn').forEach((b) =>
+          b.addEventListener('click', () => {
+            state.fabricWeight = b.dataset.weight;
+            rebuild3DGarment();
+            renderLeftDrawer();
+            renderRightInspector();
+          })
+        );
+        container.querySelectorAll('.garment-method-btn').forEach((b) =>
+          b.addEventListener('click', () => {
+            state.printMethod = b.dataset.method;
+            renderLeftDrawer();
+            renderRightInspector();
+          })
+        );
+      } else if (tab === 'templates') {
+        const cats = ['All', 'Streetwear', 'Minimal', 'Typography', 'Sportswear', 'Vintage', 'Graphic Prints'];
+        const list =
+          state.templateCategory === 'All'
+            ? TEMPLATES_LIBRARY
+            : TEMPLATES_LIBRARY.filter((t) => t.category === state.templateCategory);
+
+        container.innerHTML = `
+          <div class="space-y-3">
+            <div>
+              <h2 class="font-heritage text-lg font-bold text-[#183D32]">SWADES Templates</h2>
+              <p class="text-xs opacity-75">Load editable heritage graphics onto <strong>${getActiveZone().label}</strong>.</p>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              ${cats
+                .map(
+                  (c) => `
+                <button data-cat="${c}" class="tpl-cat-btn px-2.5 py-1 rounded-full text-[11px] font-semibold transition ${
+                  state.templateCategory === c ? 'bg-[#183D32] text-[#F5F0E6]' : 'bg-[#183D32]/10 text-[#242522]'
+                }">${c}</button>
+              `
+                )
+                .join('')}
+            </div>
+            <div class="grid grid-cols-2 gap-2.5 pt-1">
+              ${list
+                .map(
+                  (tpl) => `
+                <button data-tpl="${tpl.id}" class="tpl-apply-btn rounded-xl overflow-hidden border border-[#183D32]/15 bg-white text-left hover:shadow-md transition">
+                  <div class="h-24 flex flex-col items-center justify-center p-2 text-center" style="background-color:${tpl.previewBg}">
+                    <i data-lucide="sparkles" class="w-4 h-4 mb-1" style="color:${tpl.accent}"></i>
+                    <span class="font-heritage text-xs font-bold tracking-wider uppercase" style="color:${
+                      tpl.previewBg === '#F5F0E6' ? BRAND.forest : '#F5F0E6'
+                    }">${tpl.name}</span>
+                  </div>
+                  <div class="p-2 flex items-center justify-between">
+                    <span class="text-[10px] font-bold uppercase tracking-wider opacity-70">${tpl.category}</span>
+                    <span class="text-[11px] font-bold text-[#D98A32]">Use</span>
+                  </div>
+                </button>
+              `
+                )
+                .join('')}
+            </div>
+          </div>
+        `;
+
+        container.querySelectorAll('.tpl-cat-btn').forEach((b) =>
+          b.addEventListener('click', () => {
+            state.templateCategory = b.dataset.cat;
+            renderLeftDrawer();
+          })
+        );
+        container.querySelectorAll('.tpl-apply-btn').forEach((b) =>
+          b.addEventListener('click', () => {
+            const tpl = TEMPLATES_LIBRARY.find((t) => t.id === b.dataset.tpl);
+            if (!tpl) return;
+            const cloned = tpl.elements.map((el, i) => ({
+              ...JSON.parse(JSON.stringify(el)),
+              id: `tpl-${Date.now()}-${i}`,
+              locked: false,
+              hidden: false,
+            }));
+            state.zonesData[state.activeZoneId] = cloned;
+            state.selectedElementId = cloned[0]?.id || null;
+            recordHistorySnapshot();
+            syncAllCanvases();
+            renderPrintZonesBar();
+            renderRightInspector();
+            showToast(`Applied "${tpl.name}" template`);
+          })
+        );
+      } else if (tab === 'text') {
+        const inkDefault = state.garmentColor === '#242522' || state.garmentColor === '#183D32' ? '#F5F0E6' : '#183D32';
+        container.innerHTML = `
+          <div class="space-y-3">
+            <div>
+              <h2 class="font-heritage text-lg font-bold text-[#183D32]">Typography Studio</h2>
+              <p class="text-xs opacity-75">Add straight, curved arc, or vertical street typography.</p>
+            </div>
+            <div class="space-y-2">
+              <button id="add-text-heading" class="w-full py-3 px-4 rounded-xl font-heritage text-lg font-bold text-left shadow-sm transition hover:opacity-95 bg-[#183D32] text-[#F5F0E6]">
+                + Add Heritage Heading
+              </button>
+              <button id="add-text-sub" class="w-full py-2.5 px-4 rounded-xl text-sm font-bold text-left bg-white border border-[#183D32]/15 hover:border-[#183D32] transition">
+                + Add Subheading
+              </button>
+              <button id="add-text-curved" class="w-full py-2.5 px-4 rounded-xl text-xs font-bold text-left bg-white border border-[#183D32]/15 hover:border-[#183D32] transition">
+                + Add Curved Arc Emblem Text
+              </button>
+              <button id="add-text-vertical" class="w-full py-2.5 px-4 rounded-xl text-xs font-bold text-left bg-white border border-[#183D32]/15 hover:border-[#183D32] transition">
+                + Add Vertical Spine Text
+              </button>
+            </div>
+          </div>
+        `;
+
+        document.getElementById('add-text-heading').addEventListener('click', () =>
+          addElementToZone({
+            type: 'text',
+            text: 'SWADES STUDIO',
+            width: 240,
+            height: 48,
+            fontSize: 34,
+            fontFamily: '"Playfair Display", Georgia, serif',
+            fontWeight: '700',
+            fill: inkDefault,
+            letterSpacing: 3,
+            curve: 0,
+            vertical: false,
+            strokeColor: '',
+            strokeWidth: 0,
+            shadow: false,
+          })
+        );
+        document.getElementById('add-text-sub').addEventListener('click', () =>
+          addElementToZone({
+            type: 'text',
+            text: 'ROOTED IN INDIA · MADE YOURS',
+            width: 230,
+            height: 36,
+            fontSize: 18,
+            fontFamily: '"Inter", system-ui, sans-serif',
+            fontWeight: '700',
+            fill: BRAND.saffron,
+            letterSpacing: 2.5,
+            curve: 0,
+            vertical: false,
+            strokeColor: '',
+            strokeWidth: 0,
+            shadow: false,
+          })
+        );
+        document.getElementById('add-text-curved').addEventListener('click', () =>
+          addElementToZone({
+            type: 'text',
+            text: 'BOMBAY · JAIPUR · CALCUTTA',
+            width: 240,
+            height: 60,
+            fontSize: 22,
+            fontFamily: 'Impact, "Arial Black", sans-serif',
+            fontWeight: '700',
+            fill: BRAND.terracotta,
+            letterSpacing: 3,
+            curve: 42,
+            vertical: false,
+            strokeColor: '',
+            strokeWidth: 0,
+            shadow: false,
+          })
+        );
+        document.getElementById('add-text-vertical').addEventListener('click', () =>
+          addElementToZone({
+            type: 'text',
+            text: 'SWADES',
+            width: 48,
+            height: 210,
+            fontSize: 24,
+            fontFamily: '"Courier New", monospace',
+            fontWeight: '700',
+            fill: BRAND.saffron,
+            letterSpacing: 4,
+            curve: 0,
+            vertical: true,
+            strokeColor: '',
+            strokeWidth: 0,
+            shadow: false,
+          })
+        );
+      } else if (tab === 'elements') {
+        const q = state.stickerSearch.trim().toLowerCase();
+        const filtered = q
+          ? VECTOR_STICKERS.filter((s) => s.name.toLowerCase().includes(q) || s.tags.some((t) => t.includes(q)))
+          : VECTOR_STICKERS;
+
+        container.innerHTML = `
+          <div class="space-y-4">
+            <h2 class="font-heritage text-lg font-bold text-[#183D32]">Shapes & Motifs</h2>
+
+            <div class="space-y-1.5">
+              <label class="text-xs font-bold uppercase tracking-wider opacity-75">Geometric Primitives</label>
+              <div class="grid grid-cols-3 gap-2">
+                ${[
+                  { id: 'circle', label: 'Circle' },
+                  { id: 'rect', label: 'Square' },
+                  { id: 'triangle', label: 'Triangle' },
+                  { id: 'star', label: 'Star' },
+                  { id: 'line', label: 'Bar Line' },
+                  { id: 'arrow', label: 'Arrow' },
+                ]
+                  .map(
+                    (sh) => `
+                  <button data-shape="${sh.id}" class="add-shape-btn p-2.5 rounded-xl bg-white border border-[#183D32]/15 hover:border-[#D98A32] text-xs font-semibold text-center transition">
+                    ${sh.label}
+                  </button>
+                `
+                  )
+                  .join('')}
+              </div>
+            </div>
+
+            <div class="space-y-2">
+              <label class="text-xs font-bold uppercase tracking-wider opacity-75">SWADES Vector Stickers</label>
+              <div class="relative">
+                <i data-lucide="search" class="w-3.5 h-3.5 absolute left-3 top-2.5 opacity-50"></i>
+                <input id="sticker-search-input" type="text" value="${state.stickerSearch}" placeholder="Search lotus, sun, crown..." class="w-full pl-8 pr-3 py-1.5 text-xs rounded-xl bg-white border border-[#183D32]/20 focus:outline-none" />
+              </div>
+
+              <div class="grid grid-cols-2 gap-2">
+                ${filtered
+                  .map(
+                    (st) => `
+                  <button data-sticker="${st.id}" class="add-sticker-btn p-3 rounded-xl bg-white border border-[#183D32]/15 hover:border-[#183D32] flex flex-col items-center gap-1.5 transition">
+                    <i data-lucide="sparkles" class="w-5 h-5 text-[#D98A32]"></i>
+                    <span class="text-xs font-semibold">${st.name}</span>
+                  </button>
+                `
+                  )
+                  .join('')}
+              </div>
+            </div>
+          </div>
+        `;
+
+        container.querySelectorAll('.add-shape-btn').forEach((b) =>
+          b.addEventListener('click', () => {
+            const st = b.dataset.shape;
+            addElementToZone({
+              type: 'shape',
+              shapeType: st,
+              width: st === 'line' ? 160 : 96,
+              height: st === 'line' ? 8 : 96,
+              fill: BRAND.saffron,
+              strokeColor: '',
+              strokeWidth: 0,
+            });
+          })
+        );
+        container.querySelectorAll('.add-sticker-btn').forEach((b) =>
+          b.addEventListener('click', () => {
+            addElementToZone({
+              type: 'sticker',
+              stickerId: b.dataset.sticker,
+              width: 115,
+              height: 115,
+              fill: BRAND.saffron,
+              strokeColor: '',
+            });
+          })
+        );
+        const searchInp = document.getElementById('sticker-search-input');
+        searchInp.addEventListener('input', (e) => {
+          state.stickerSearch = e.target.value;
+          renderLeftDrawer();
+          document.getElementById('sticker-search-input').focus();
+        });
+      } else if (tab === 'uploads') {
+        container.innerHTML = `
+          <div class="space-y-4">
+            <div>
+              <h2 class="font-heritage text-lg font-bold text-[#183D32]">Upload Artwork</h2>
+              <p class="text-xs opacity-75">Supports transparent PNG, JPG, SVG, and WebP logos.</p>
+            </div>
+
+            <label class="flex flex-col items-center justify-center p-6 rounded-2xl border-2 border-dashed border-[#D98A32] cursor-pointer bg-white/75 hover:bg-white transition text-center">
+              <i data-lucide="image-plus" class="w-8 h-8 mb-2 text-[#183D32]"></i>
+              <span class="text-xs font-bold text-[#183D32]">Click to Upload Custom Logo or Graphic</span>
+              <span class="text-[11px] opacity-65 mt-1">PNG, JPG, SVG, WebP · Auto-scales to safe print zone</span>
+              <input id="custom-image-input" type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp" class="hidden" />
+            </label>
+
+            <div class="p-3 rounded-xl bg-white/80 border border-[#183D32]/15 text-xs space-y-1.5">
+              <div class="font-bold flex items-center gap-1.5 text-[#183D32]">
+                <i data-lucide="scissors" class="w-3.5 h-3.5 text-[#D98A32]"></i>
+                <span>Smart Background Remover</span>
+              </div>
+              <p class="text-[11px] opacity-75 leading-relaxed">
+                Uploaded a logo with a white or solid background? Select the image on the canvas and click
+                <strong>"Remove Solid / White Background"</strong> in the right inspector to strip it instantly.
+              </p>
+            </div>
+          </div>
+        `;
+
+        document.getElementById('custom-image-input').addEventListener('change', (e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            const src = ev.target.result;
+            const img = new Image();
+            img.onload = () => {
+              imageCache[src] = img;
+              const ratio = Math.min(210 / img.width, 210 / img.height, 1);
+              addElementToZone({
+                type: 'image',
+                name: file.name,
+                src,
+                width: Math.round(img.width * ratio),
+                height: Math.round(img.height * ratio),
+              });
+              showToast(`Uploaded ${file.name}`);
+            };
+            img.src = src;
+          };
+          reader.readAsDataURL(file);
+        });
+      } else if (tab === 'layers') {
+        const els = getCurrentElements();
+        container.innerHTML = `
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="font-heritage text-lg font-bold text-[#183D32]">Layers · ${getActiveZone().short}</h2>
+              <span class="text-xs opacity-70">${els.length} items</span>
+            </div>
+            ${
+              els.length === 0
+                ? `<div class="p-6 text-center text-xs opacity-65 bg-white/60 rounded-xl">No artwork layers on ${getActiveZone().label} yet.</div>`
+                : `<div class="space-y-1.5">
+                    ${[...els]
+                      .reverse()
+                      .map((el) => {
+                        const act = el.id === state.selectedElementId;
+                        const label =
+                          el.type === 'text'
+                            ? el.text
+                            : el.type === 'sticker'
+                            ? `Motif: ${el.stickerId}`
+                            : el.type === 'image'
+                            ? el.name || 'Uploaded Image'
+                            : `Shape: ${el.shapeType}`;
+                        return `
+                          <div data-layer-id="${el.id}" class="layer-row-item p-2 rounded-xl border flex items-center justify-between gap-1.5 cursor-pointer transition ${
+                            act ? 'bg-white border-[#D98A32] shadow-sm' : 'bg-white/60 border-[#183D32]/15 hover:bg-white'
+                          }">
+                            <span class="text-xs font-semibold truncate max-w-[115px]">${label}</span>
+                            <div class="flex items-center gap-0.5">
+                              <button data-act="up" data-id="${el.id}" class="layer-act-btn p-1 rounded hover:bg-black/10" title="Bring Forward"><i data-lucide="arrow-up" class="w-3.5 h-3.5"></i></button>
+                              <button data-act="down" data-id="${el.id}" class="layer-act-btn p-1 rounded hover:bg-black/10" title="Send Backward"><i data-lucide="arrow-down" class="w-3.5 h-3.5"></i></button>
+                              <button data-act="hide" data-id="${el.id}" class="layer-act-btn p-1 rounded hover:bg-black/10" title="Visibility"><i data-lucide="${el.hidden ? 'eye-off' : 'eye'}" class="w-3.5 h-3.5"></i></button>
+                              <button data-act="lock" data-id="${el.id}" class="layer-act-btn p-1 rounded hover:bg-black/10" title="Lock"><i data-lucide="${el.locked ? 'lock' : 'unlock'}" class="w-3.5 h-3.5"></i></button>
+                              <button data-act="del" data-id="${el.id}" class="layer-act-btn p-1 rounded hover:bg-red-100 text-red-700" title="Delete"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                            </div>
+                          </div>
+                        `;
+                      })
+                      .join('')}
+                  </div>`
+            }
+          </div>
+        `;
+
+        container.querySelectorAll('.layer-row-item').forEach((row) =>
+          row.addEventListener('click', () => {
+            state.selectedElementId = row.dataset.layerId;
+            renderLeftDrawer();
+            render2DCanvas();
+            renderRightInspector();
+          })
+        );
+        container.querySelectorAll('.layer-act-btn').forEach((btn) =>
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const id = btn.dataset.id;
+            const act = btn.dataset.act;
+            const list = getCurrentElements();
+            const idx = list.findIndex((x) => x.id === id);
+            if (idx === -1) return;
+
+            if (act === 'up' && idx < list.length - 1) {
+              [list[idx], list[idx + 1]] = [list[idx + 1], list[idx]];
+            } else if (act === 'down' && idx > 0) {
+              [list[idx], list[idx - 1]] = [list[idx - 1], list[idx]];
+            } else if (act === 'hide') {
+              list[idx].hidden = !list[idx].hidden;
+            } else if (act === 'lock') {
+              list[idx].locked = !list[idx].locked;
+            } else if (act === 'del') {
+              deleteElementById(id);
+              return;
+            }
+            recordHistorySnapshot();
+            syncAllCanvases();
+            renderLeftDrawer();
+            renderRightInspector();
+          })
+        );
+      }
+
+      lucide.createIcons();
+    }
+
+    function renderRightInspector() {
+      const panel = document.getElementById('right-inspector-panel');
+      const sel = getSelectedElement();
+
+      if (sel) {
+        panel.innerHTML = `
+          <div class="space-y-4">
+            <div class="flex items-center justify-between pb-2 border-b border-[#183D32]/15">
+              <div>
+                <span class="text-[10px] font-bold uppercase tracking-widest text-[#D98A32]">Element Inspector</span>
+                <h3 class="font-heritage text-base font-bold capitalize text-[#183D32]">${sel.type} Properties</h3>
+              </div>
+              <button id="btn-deselect-el" class="p-1.5 rounded-lg hover:bg-black/10" title="Close Inspector">
+                <i data-lucide="x" class="w-4 h-4"></i>
+              </button>
+            </div>
+
+            <div class="grid grid-cols-5 gap-1">
+              <button id="insp-center-x" title="Center Horizontally" class="p-2 rounded-lg bg-white border border-[#183D32]/15 flex justify-center hover:border-[#183D32]"><i data-lucide="align-center-horizontal" class="w-4 h-4"></i></button>
+              <button id="insp-center-y" title="Center Vertically" class="p-2 rounded-lg bg-white border border-[#183D32]/15 flex justify-center hover:border-[#183D32]"><i data-lucide="align-center-vertical" class="w-4 h-4"></i></button>
+              <button id="insp-flip-x" title="Flip Horizontal" class="p-2 rounded-lg bg-white border border-[#183D32]/15 flex justify-center hover:border-[#183D32]"><i data-lucide="flip-horizontal" class="w-4 h-4"></i></button>
+              <button id="insp-dup" title="Duplicate Layer" class="p-2 rounded-lg bg-white border border-[#183D32]/15 flex justify-center hover:border-[#183D32]"><i data-lucide="copy" class="w-4 h-4"></i></button>
+              <button id="insp-del" title="Delete Layer" class="p-2 rounded-lg bg-red-50 border border-red-200 text-red-700 flex justify-center hover:bg-red-100"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+            </div>
+
+            ${
+              sel.type === 'text'
+                ? `
+              <div class="space-y-3">
+                <div>
+                  <label class="text-[11px] font-bold uppercase opacity-75">Text Content</label>
+                  <input id="insp-text-val" type="text" value="${sel.text.replace(/"/g, '&quot;')}" class="w-full mt-1 px-3 py-2 text-sm font-semibold rounded-xl bg-white border border-[#183D32]/20 focus:outline-none" />
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                  <div>
+                    <label class="text-[11px] font-bold uppercase opacity-75">Font Family</label>
+                    <select id="insp-font-family" class="w-full mt-1 px-2 py-1.5 text-xs rounded-xl bg-white border border-[#183D32]/20">
+                      ${FONT_FAMILIES.map(
+                        (f) => `<option value='${f.value}' ${sel.fontFamily === f.value ? 'selected' : ''}>${f.label}</option>`
+                      ).join('')}
+                    </select>
+                  </div>
+                  <div>
+                    <label class="text-[11px] font-bold uppercase opacity-75">Size (px)</label>
+                    <input id="insp-font-size" type="number" min="10" max="120" value="${sel.fontSize}" class="w-full mt-1 px-2.5 py-1.5 text-xs rounded-xl bg-white border border-[#183D32]/20" />
+                  </div>
+                </div>
+
+                <div>
+                  <div class="flex justify-between text-[11px] font-bold">
+                    <span>Curved Arc Bend</span>
+                    <span id="insp-curve-lbl">${sel.curve || 0}°</span>
+                  </div>
+                  <input id="insp-curve" type="range" min="-90" max="90" value="${sel.curve || 0}" class="w-full accent-[#183D32]" />
+                </div>
+
+                <div>
+                  <div class="flex justify-between text-[11px] font-bold">
+                    <span>Letter Spacing</span>
+                    <span id="insp-spacing-lbl">${sel.letterSpacing || 0}px</span>
+                  </div>
+                  <input id="insp-spacing" type="range" min="0" max="20" value="${sel.letterSpacing || 0}" class="w-full accent-[#183D32]" />
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                  <button id="insp-vertical" class="py-2 px-2.5 rounded-xl text-xs font-bold border transition ${
+                    sel.vertical ? 'bg-[#183D32] text-[#F5F0E6] border-[#183D32]' : 'bg-white border-[#183D32]/20'
+                  }">Vertical Text</button>
+                  <button id="insp-shadow" class="py-2 px-2.5 rounded-xl text-xs font-bold border transition ${
+                    sel.shadow ? 'bg-[#183D32] text-[#F5F0E6] border-[#183D32]' : 'bg-white border-[#183D32]/20'
+                  }">Drop Shadow</button>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2 items-center">
+                  <div>
+                    <label class="text-[11px] font-bold uppercase opacity-75">Outline Width</label>
+                    <input id="insp-stroke-w" type="number" min="0" max="8" value="${sel.strokeWidth || 0}" class="w-full mt-1 px-2.5 py-1.5 text-xs rounded-xl bg-white border border-[#183D32]/20" />
+                  </div>
+                  <div>
+                    <label class="text-[11px] font-bold uppercase opacity-75">Outline Color</label>
+                    <input id="insp-stroke-c" type="color" value="${sel.strokeColor || '#F5F0E6'}" class="w-full mt-1 h-8 rounded-lg cursor-pointer bg-white border border-[#183D32]/20" />
+                  </div>
+                </div>
+              </div>
+            `
+                : ''
+            }
+
+            ${
+              sel.type !== 'image'
+                ? `
+              <div class="space-y-1.5">
+                <label class="text-[11px] font-bold uppercase opacity-75">Ink / Fill Color</label>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  ${['#183D32', '#F5F0E6', '#D98A32', '#B65B43', '#242522', '#2B3A4A', '#FFFFFF']
+                    .map(
+                      (hex) => `
+                    <button data-ink="${hex}" class="insp-ink-btn w-7 h-7 rounded-full border transition ${
+                      sel.fill === hex ? 'scale-110 ring-2 ring-[#D98A32]' : 'border-black/25'
+                    }" style="background-color:${hex}"></button>
+                  `
+                    )
+                    .join('')}
+                  <input id="insp-custom-ink" type="color" value="${sel.fill || '#183D32'}" class="w-7 h-7 rounded-full cursor-pointer border-0" />
+                </div>
+              </div>
+            `
+                : `
+              <button id="insp-remove-bg" class="w-full py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2 shadow-sm transition bg-[#D98A32] text-[#183D32]">
+                <i data-lucide="scissors" class="w-4 h-4"></i>
+                <span>Remove Solid / White Background</span>
+              </button>
+            `
+            }
+
+            <div class="space-y-2.5 pt-2 border-t border-[#183D32]/15">
+              <div>
+                <div class="flex justify-between text-[11px] font-bold">
+                  <span>Rotation</span>
+                  <span id="insp-rot-lbl">${sel.rotation || 0}°</span>
+                </div>
+                <input id="insp-rotation" type="range" min="-180" max="180" value="${sel.rotation || 0}" class="w-full accent-[#183D32]" />
+              </div>
+
+              <div>
+                <div class="flex justify-between text-[11px] font-bold">
+                  <span>Ink Opacity</span>
+                  <span id="insp-opac-lbl">${Math.round((sel.opacity ?? 1) * 100)}%</span>
+                </div>
+                <input id="insp-opacity" type="range" min="0.15" max="1" step="0.05" value="${sel.opacity ?? 1}" class="w-full accent-[#183D32]" />
+              </div>
+            </div>
+          </div>
+        `;
+
+        document.getElementById('btn-deselect-el').addEventListener('click', () => {
+          state.selectedElementId = null;
+          render2DCanvas();
+          renderRightInspector();
+        });
+        document.getElementById('insp-center-x').addEventListener('click', () => {
+          sel.x = Math.round(getActiveZone().width / 2);
+          recordHistorySnapshot();
+          syncAllCanvases();
+        });
+        document.getElementById('insp-center-y').addEventListener('click', () => {
+          sel.y = Math.round(getActiveZone().height / 2);
+          recordHistorySnapshot();
+          syncAllCanvases();
+        });
+        document.getElementById('insp-flip-x').addEventListener('click', () => {
+          sel.flipX = !sel.flipX;
+          recordHistorySnapshot();
+          syncAllCanvases();
+        });
+        document.getElementById('insp-dup').addEventListener('click', () => duplicateElementById(sel.id));
+        document.getElementById('insp-del').addEventListener('click', () => deleteElementById(sel.id));
+
+        if (sel.type === 'text') {
+          document.getElementById('insp-text-val').addEventListener('input', (e) => {
+            sel.text = e.target.value;
+            syncAllCanvases();
+          });
+          document.getElementById('insp-font-family').addEventListener('change', (e) => {
+            sel.fontFamily = e.target.value;
+            recordHistorySnapshot();
+            syncAllCanvases();
+          });
+          document.getElementById('insp-font-size').addEventListener('input', (e) => {
+            sel.fontSize = Number(e.target.value) || 24;
+            syncAllCanvases();
+          });
+          document.getElementById('insp-curve').addEventListener('input', (e) => {
+            sel.curve = Number(e.target.value);
+            sel.vertical = false;
+            document.getElementById('insp-curve-lbl').textContent = `${sel.curve}°`;
+            syncAllCanvases();
+          });
+          document.getElementById('insp-spacing').addEventListener('input', (e) => {
+            sel.letterSpacing = Number(e.target.value);
+            document.getElementById('insp-spacing-lbl').textContent = `${sel.letterSpacing}px`;
+            syncAllCanvases();
+          });
+          document.getElementById('insp-vertical').addEventListener('click', () => {
+            sel.vertical = !sel.vertical;
+            sel.curve = 0;
+            recordHistorySnapshot();
+            syncAllCanvases();
+            renderRightInspector();
+          });
+          document.getElementById('insp-shadow').addEventListener('click', () => {
+            sel.shadow = !sel.shadow;
+            recordHistorySnapshot();
+            syncAllCanvases();
+            renderRightInspector();
+          });
+          document.getElementById('insp-stroke-w').addEventListener('input', (e) => {
+            sel.strokeWidth = Number(e.target.value);
+            sel.strokeColor = sel.strokeColor || '#F5F0E6';
+            syncAllCanvases();
+          });
+          document.getElementById('insp-stroke-c').addEventListener('input', (e) => {
+            sel.strokeColor = e.target.value;
+            syncAllCanvases();
+          });
+        }
+
+        if (sel.type !== 'image') {
+          panel.querySelectorAll('.insp-ink-btn').forEach((b) =>
+            b.addEventListener('click', () => {
+              sel.fill = b.dataset.ink;
+              recordHistorySnapshot();
+              syncAllCanvases();
+              renderRightInspector();
+            })
+          );
+          document.getElementById('insp-custom-ink').addEventListener('input', (e) => {
+            sel.fill = e.target.value;
+            syncAllCanvases();
+          });
+        } else {
+          document.getElementById('insp-remove-bg').addEventListener('click', () => removeSolidBackgroundFromImage(sel));
+        }
+
+        document.getElementById('insp-rotation').addEventListener('input', (e) => {
+          sel.rotation = Number(e.target.value);
+          document.getElementById('insp-rot-lbl').textContent = `${sel.rotation}°`;
+          syncAllCanvases();
+        });
+        document.getElementById('insp-opacity').addEventListener('input', (e) => {
+          sel.opacity = Number(e.target.value);
+          document.getElementById('insp-opac-lbl').textContent = `${Math.round(sel.opacity * 100)}%`;
+          syncAllCanvases();
+        });
+      } else {
+        // Default Order Summary & Size/Quantity Panel
+        const styleObj = GARMENT_STYLES.find((g) => g.id === state.garmentStyle);
+        const fabricObj = FABRIC_TYPES.find((f) => f.id === state.fabricType);
+        const weightObj = FABRIC_WEIGHTS.find((w) => w.id === state.fabricWeight);
+        const pricing = calculatePricing();
+
+        panel.innerHTML = `
+          <div class="space-y-4">
+            <div>
+              <span class="text-[10px] font-bold uppercase tracking-widest text-[#D98A32]">BESPOKE ATELIER ORDER</span>
+              <h3 class="font-heritage text-lg font-bold text-[#183D32]">${styleObj?.name}</h3>
+              <p class="text-xs opacity-75">${fabricObj?.name} · ${weightObj?.label.split(' · ')[0]}</p>
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="flex justify-between text-xs font-bold">
+                <span>Select Size</span>
+                <span class="opacity-65">Indian Tailored Fit</span>
+              </div>
+              <div class="grid grid-cols-6 gap-1">
+                ${SIZES.map(
+                  (sz) => `
+                  <button data-sz="${sz}" class="size-select-btn py-2 rounded-lg text-xs font-bold border transition ${
+                    state.selectedSize === sz ? 'bg-[#183D32] text-[#F5F0E6] border-[#183D32]' : 'bg-white border-[#183D32]/20'
+                  }">${sz}</button>
+                `
+                ).join('')}
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between p-2.5 rounded-xl bg-white border border-[#183D32]/15">
+              <span class="text-xs font-bold">Quantity</span>
+              <div class="flex items-center gap-3">
+                <button id="qty-dec" class="w-7 h-7 rounded-lg bg-[#F5F0E6] flex items-center justify-center font-bold">
+                  <i data-lucide="minus" class="w-3.5 h-3.5"></i>
+                </button>
+                <span class="text-sm font-bold min-w-[20px] text-center">${state.quantity}</span>
+                <button id="qty-inc" class="w-7 h-7 rounded-lg bg-[#F5F0E6] flex items-center justify-center font-bold">
+                  <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </div>
+
+            <div class="p-3.5 rounded-2xl bg-white border border-[#183D32]/15 space-y-2 text-xs">
+              <div class="flex justify-between opacity-80">
+                <span>Base Garment</span>
+                <span>₹${pricing.unitBase}</span>
+              </div>
+              <div class="flex justify-between opacity-80">
+                <span>Fabric & GSM Upgrade</span>
+                <span>+₹${pricing.unitFabric}</span>
+              </div>
+              <div class="flex justify-between opacity-80">
+                <span>Custom Print (${Math.max(1, pricing.activePrintZonesCount)} zone${pricing.activePrintZonesCount > 1 ? 's' : ''})</span>
+                <span>+₹${pricing.unitPrint}</span>
+              </div>
+              <div class="pt-2 border-t border-[#183D32]/15 flex justify-between items-baseline">
+                <span class="font-bold text-sm">Total Price</span>
+                <span class="font-heritage text-xl font-bold text-[#183D32]">₹${pricing.grandTotal.toLocaleString('en-IN')}</span>
+              </div>
+            </div>
+
+            <div class="space-y-2">
+              <button id="btn-add-to-bag" class="w-full py-3 px-4 rounded-xl text-sm font-bold flex items-center justify-center gap-2 shadow-md hover:opacity-95 transition bg-[#183D32] text-[#F5F0E6]">
+                <i data-lucide="shopping-bag" class="w-4 h-4 text-[#D98A32]"></i>
+                <span>Add Custom Piece to Bag</span>
+              </button>
+
+              <button id="btn-buy-now" class="w-full py-3 px-4 rounded-xl text-sm font-bold flex items-center justify-center gap-2 shadow-md hover:opacity-95 transition bg-[#D98A32] text-[#183D32]">
+                <i data-lucide="message-circle" class="w-4 h-4"></i>
+                <span>Buy Now · WhatsApp</span>
+              </button>
+
+              <button id="btn-view-saved" class="w-full py-2.5 px-4 rounded-xl text-xs font-bold border border-[#183D32]/25 bg-white/80 hover:bg-white transition flex items-center justify-center gap-1.5 text-[#183D32]">
+                <i data-lucide="award" class="w-3.5 h-3.5 text-[#D98A32]"></i>
+                <span>Saved Studio Projects (${state.savedProjects.length})</span>
+              </button>
+            </div>
+          </div>
+        `;
+
+        panel.querySelectorAll('.size-select-btn').forEach((b) =>
+          b.addEventListener('click', () => {
+            state.selectedSize = b.dataset.sz;
+            renderRightInspector();
+          })
+        );
+        document.getElementById('qty-dec').addEventListener('click', () => {
+          state.quantity = Math.max(1, state.quantity - 1);
+          renderRightInspector();
+        });
+        document.getElementById('qty-inc').addEventListener('click', () => {
+          state.quantity += 1;
+          renderRightInspector();
+        });
+        document.getElementById('btn-add-to-bag').addEventListener('click', addToBagAction);
+        document.getElementById('btn-buy-now').addEventListener('click', buyNowWhatsApp);
+        document.getElementById('btn-view-saved').addEventListener('click', () => openDrawer('saved'));
+      }
+
+      lucide.createIcons();
+    }
+
+    // =========================================================================
+    // 9. CART, SAVED PROJECTS, EXPORT JPG & PREVIEW MODAL
+    // =========================================================================
+    function capture3DSnapshot() {
+      try {
+        return threeCtx.renderer?.domElement.toDataURL('image/png') || '';
+      } catch {
+        return '';
+      }
+    }
+
+    function saveProjectAction() {
+      const styleObj = GARMENT_STYLES.find((g) => g.id === state.garmentStyle);
+      const proj = {
+        id: `proj-${Date.now()}`,
+        title: `${styleObj?.name || 'Custom Garment'} · ${new Date().toLocaleDateString()}`,
+        updatedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        snapshot: capture3DSnapshot(),
+        config: {
+          garmentStyle: state.garmentStyle,
+          garmentColor: state.garmentColor,
+          fabricType: state.fabricType,
+          fabricWeight: state.fabricWeight,
+          printMethod: state.printMethod,
+          selectedSize: state.selectedSize,
+        },
+        zonesData: JSON.parse(JSON.stringify(state.zonesData)),
+      };
+      state.savedProjects.unshift(proj);
+      localStorage.setItem('swades_html_saved_v1', JSON.stringify(state.savedProjects));
+      updateBadges();
+      renderRightInspector();
+      showToast('Design saved to your SWADES account');
+    }
+
+    function loadProjectAction(proj) {
+      Object.assign(state, proj.config);
+      state.zonesData = JSON.parse(JSON.stringify(proj.zonesData));
+      state.history = [JSON.parse(JSON.stringify(proj.zonesData))];
+      state.historyIndex = 0;
+      state.selectedElementId = null;
+      rebuild3DGarment();
+      syncAllCanvases();
+      renderPrintZonesBar();
+      renderLeftDrawer();
+      renderRightInspector();
+      document.getElementById('side-drawer-overlay').classList.add('hidden');
+      showToast(`Loaded "${proj.title}"`);
+    }
+
+    // ======================================================
+    // WHATSAPP CHECKOUT: export the complete 3D garment preview
+    // (with the design visible on the shirt) as a JPG proof.
+    // WhatsApp click-to-chat cannot auto-attach files, so the
+    // customer attaches the downloaded JPG in the opened chat.
+    // ======================================================
+    const WHATSAPP_NUMBER = '919748772501';
+
+    async function createOrderProof() {
+      const style = GARMENT_STYLES.find((g) => g.id === state.garmentStyle);
+      const fabric = FABRIC_TYPES.find((f) => f.id === state.fabricType);
+      const weight = FABRIC_WEIGHTS.find((w) => w.id === state.fabricWeight);
+      const color = GARMENT_COLORS.find((c) => c.hex === state.garmentColor);
+      const method = PRINT_METHODS.find((m) => m.id === state.printMethod);
+      const pricing = calculatePricing();
+
+      // Capture the live 3D garment from four angles so the order proof shows
+      // the actual design on the front, back, left sleeve, and right sleeve.
+      const original = {
+        rotX: threeCtx.targetRotX,
+        rotY: threeCtx.targetRotY,
+        autoFloat: threeCtx.autoFloat,
+      };
+      const views = [
+        { label: 'FRONT', rotY: 0 },
+        { label: 'BACK', rotY: Math.PI },
+        { label: 'LEFT SLEEVE', rotY: -Math.PI / 2 },
+        { label: 'RIGHT SLEEVE', rotY: Math.PI / 2 },
+      ];
+      const snapshots = [];
+      threeCtx.autoFloat = false;
+      try {
+        for (const view of views) {
+          threeCtx.targetRotX = 0.06;
+          threeCtx.targetRotY = view.rotY;
+          // Let the animation loop settle the model at the requested angle.
+          await new Promise((resolve) => setTimeout(resolve, 450));
+          const src = capture3DSnapshot();
+          if (!src) throw new Error('Unable to capture 3D preview');
+          const image = new Image();
+          await new Promise((resolve, reject) => {
+            image.onload = resolve;
+            image.onerror = reject;
+            image.src = src;
+          });
+          snapshots.push({ label: view.label, image });
+        }
+      } finally {
+        threeCtx.targetRotX = original.rotX;
+        threeCtx.targetRotY = original.rotY;
+        threeCtx.autoFloat = original.autoFloat;
+      }
+
+      const canvas = document.createElement('canvas');
+      canvas.width = 1600;
+      canvas.height = 1900;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#F5F0E6';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#183D32';
+      ctx.font = 'bold 48px Arial, sans-serif';
+      ctx.fillText('SWADES', 70, 85);
+      ctx.font = 'bold 30px Arial, sans-serif';
+      ctx.fillText('CUSTOM GARMENT — FOUR-SIDE PREVIEW', 70, 140);
+
+      const cards = [
+        { x: 70, y: 185, w: 710, h: 550 },
+        { x: 820, y: 185, w: 710, h: 550 },
+        { x: 70, y: 765, w: 710, h: 550 },
+        { x: 820, y: 765, w: 710, h: 550 },
+      ];
+      snapshots.forEach(({ label, image }, i) => {
+        const card = cards[i];
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(card.x, card.y, card.w, card.h);
+        ctx.fillStyle = '#183D32';
+        ctx.font = 'bold 26px Arial, sans-serif';
+        ctx.fillText(label, card.x + 24, card.y + 40);
+        const pad = 20;
+        const maxW = card.w - pad * 2;
+        const maxH = card.h - 72;
+        const scale = Math.min(maxW / image.naturalWidth, maxH / image.naturalHeight);
+        const w = image.naturalWidth * scale;
+        const h = image.naturalHeight * scale;
+        ctx.drawImage(image, card.x + (card.w - w) / 2, card.y + 56 + (maxH - h) / 2, w, h);
+      });
+
+      ctx.fillStyle = '#183D32';
+      ctx.font = 'bold 28px Arial, sans-serif';
+      ctx.fillText('ORDER DETAILS', 70, 1380);
+      ctx.fillStyle = '#242522';
+      ctx.font = '24px Arial, sans-serif';
+      const details = [
+        `Product: ${style?.name || 'Custom garment'}`,
+        `Color: ${color?.name || 'Custom'}  |  Fabric: ${fabric?.name || 'Not specified'}`,
+        `Weight: ${weight?.label || 'Not specified'}  |  Print: ${method?.name || 'Not specified'}`,
+        `Size: ${state.selectedSize}  |  Quantity: ${state.quantity}`,
+        `Estimated total: ₹${pricing.grandTotal.toLocaleString('en-IN')}`,
+      ];
+      details.forEach((line, i) => ctx.fillText(line, 70, 1428 + i * 48, 1460));
+      ctx.font = '19px Arial, sans-serif';
+      ctx.fillStyle = '#5C625D';
+      ctx.fillText('Four-view preview captured from the live editor. Attach this JPG in WhatsApp.', 70, 1835);
+      return canvas;
+    }
+
+    function buyNowWhatsApp() {
+      const style = GARMENT_STYLES.find((g) => g.id === state.garmentStyle);
+      const fabric = FABRIC_TYPES.find((f) => f.id === state.fabricType);
+      const weight = FABRIC_WEIGHTS.find((w) => w.id === state.fabricWeight);
+      const color = GARMENT_COLORS.find((c) => c.hex === state.garmentColor);
+      const method = PRINT_METHODS.find((m) => m.id === state.printMethod);
+      const pricing = calculatePricing();
+      const zones = PRINT_ZONES.filter((zone) =>
+        (state.zonesData[zone.id] || []).some((el) => !el.hidden)
+      );
+
+      const message = [
+        'Hello SWADES! I would like to place a custom clothing order.',
+        '',
+        'ORDER DETAILS',
+        `Product: ${style?.name || 'Custom garment'}`,
+        `Color: ${color?.name || 'Custom'}`,
+        `Fabric: ${fabric?.name || 'Not specified'}`,
+        `Weight: ${weight?.label || 'Not specified'}`,
+        `Print method: ${method?.name || 'Not specified'}`,
+        `Size: ${state.selectedSize}`,
+        `Quantity: ${state.quantity}`,
+        `Print locations: ${zones.length ? zones.map((z) => z.label).join(', ') : 'No custom print'}`,
+        `Estimated total: ₹${pricing.grandTotal.toLocaleString('en-IN')}`,
+        '',
+        'I will attach the downloaded four-side preview JPG (front, back, left sleeve, right sleeve) in this chat.',
+        'Please confirm final price, availability, and delivery details.'
+      ].join('\n');
+
+      // Open WhatsApp directly during the click gesture to avoid popup blocking.
+      const whatsappURL = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
+      window.open(whatsappURL, '_blank', 'noopener,noreferrer');
+
+      createOrderProof().then((proof) => {
+        const download = document.createElement('a');
+        download.download = 'SWADES-Four-Side-Preview.jpg';
+        download.href = proof.toDataURL('image/jpeg', 0.95);
+        document.body.appendChild(download);
+        download.click();
+        download.remove();
+        showToast('Four-side preview JPG downloaded. Attach it in the WhatsApp chat to complete your order.');
+      }).catch(() => {
+        showToast('WhatsApp opened. Could not create the preview JPG; please use Export JPG and attach it manually.');
+      });
+    }
+
+    function addToBagAction() {
+      const styleObj = GARMENT_STYLES.find((g) => g.id === state.garmentStyle);
+      const fabricObj = FABRIC_TYPES.find((f) => f.id === state.fabricType);
+      const weightObj = FABRIC_WEIGHTS.find((w) => w.id === state.fabricWeight);
+      const colorObj = GARMENT_COLORS.find((c) => c.hex === state.garmentColor);
+      const pricing = calculatePricing();
+
+      const activeZonesNames = PRINT_ZONES.filter(
+        (z) => (state.zonesData[z.id] || []).filter((e) => !e.hidden).length > 0
+      ).map((z) => z.label);
+
+      state.cartItems.unshift({
+        id: `cart-${Date.now()}`,
+        name: styleObj?.name || 'Custom SWADES Tee',
+        colorName: colorObj?.name || 'Custom',
+        weightLabel: weightObj?.label || '220 GSM',
+        size: state.selectedSize,
+        quantity: state.quantity,
+        unitPrice: pricing.unitTotal,
+        activeZones: activeZonesNames.length ? activeZonesNames : ['Plain Garment'],
+        snapshot: capture3DSnapshot(),
+        config: {
+          garmentStyle: state.garmentStyle,
+          garmentColor: state.garmentColor,
+          fabricType: state.fabricType,
+          fabricWeight: state.fabricWeight,
+          printMethod: state.printMethod,
+          selectedSize: state.selectedSize,
+        },
+        zonesData: JSON.parse(JSON.stringify(state.zonesData)),
+      });
+      localStorage.setItem('swades_html_cart_v1', JSON.stringify(state.cartItems));
+      state.orderComplete = false;
+      updateBadges();
+      openDrawer('cart');
+      showToast('Added custom SWADES piece to bag');
+    }
+
+    function updateBadges() {
+      const totalQty = state.cartItems.reduce((s, i) => s + i.quantity, 0);
+      document.getElementById('bag-count-badge').textContent = totalQty;
+      document.getElementById('drawer-tab-cart').textContent = `Shopping Bag (${totalQty})`;
+      document.getElementById('drawer-tab-saved').textContent = `Saved Designs (${state.savedProjects.length})`;
+    }
+
+    function openDrawer(tab) {
+      state.drawerTab = tab;
+      document.getElementById('side-drawer-overlay').classList.remove('hidden');
+      renderDrawerContent();
+    }
+
+    function renderDrawerContent() {
+      updateBadges();
+      const isCart = state.drawerTab === 'cart';
+      document.getElementById('drawer-tab-cart').className = `py-1.5 rounded-lg text-xs font-bold transition ${
+        isCart ? 'bg-[#D98A32] text-[#183D32]' : 'text-[#F5F0E6]'
+      }`;
+      document.getElementById('drawer-tab-saved').className = `py-1.5 rounded-lg text-xs font-bold transition ${
+        !isCart ? 'bg-[#D98A32] text-[#183D32]' : 'text-[#F5F0E6]'
+      }`;
+
+      const body = document.getElementById('drawer-body');
+      const footer = document.getElementById('drawer-footer');
+      footer.classList.add('hidden');
+
+      if (isCart) {
+        if (state.orderComplete) {
+          body.innerHTML = `
+            <div class="p-6 rounded-2xl bg-white border border-[#183D32]/15 text-center space-y-3 my-8">
+              <i data-lucide="check-circle-2" class="w-12 h-12 mx-auto text-[#183D32]"></i>
+              <h4 class="font-heritage text-xl font-bold text-[#183D32]">Order Confirmed!</h4>
+              <p class="text-xs opacity-75 leading-relaxed">
+                Your custom SWADES apparel and high-resolution print placement files have been queued for artisanal production in India.
+              </p>
+              <button id="btn-order-done" class="px-5 py-2.5 rounded-xl text-xs font-bold bg-[#183D32] text-[#F5F0E6]">
+                Back to Design Studio
+              </button>
+            </div>
+          `;
+          document.getElementById('btn-order-done').addEventListener('click', () => {
+            state.orderComplete = false;
+            document.getElementById('side-drawer-overlay').classList.add('hidden');
+          });
+        } else if (state.cartItems.length === 0) {
+          body.innerHTML = `<div class="text-center py-16 text-xs opacity-65">Your bespoke SWADES bag is empty. Customize a garment and add it here!</div>`;
+        } else {
+          body.innerHTML = state.cartItems
+            .map(
+              (item) => `
+            <div class="p-3 rounded-2xl bg-white border border-[#183D32]/15 flex gap-3 items-center">
+              <div class="w-20 h-20 rounded-xl bg-[#F5F0E6] flex items-center justify-center overflow-hidden shrink-0">
+                ${item.snapshot ? `<img src="${item.snapshot}" class="w-full h-full object-contain" />` : ''}
+              </div>
+              <div class="flex-1 min-w-0">
+                <div class="flex justify-between items-start gap-1">
+                  <h4 class="text-xs font-bold truncate">${item.name}</h4>
+                  <button data-del-cart="${item.id}" class="del-cart-btn text-red-600 p-1 hover:bg-red-50 rounded">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
+                <p class="text-[11px] opacity-70 truncate">${item.colorName} · Size ${item.size} · ${item.weightLabel.split(' · ')[0]}</p>
+                <p class="text-[10px] opacity-65 truncate">Zones: ${item.activeZones.join(', ')}</p>
+                <div class="flex items-center justify-between mt-2">
+                  <button data-edit-cart="${item.id}" class="edit-cart-btn text-[11px] font-bold underline text-[#D98A32]">Edit Design</button>
+                  <span class="text-xs font-bold text-[#183D32]">₹${(item.unitPrice * item.quantity).toLocaleString('en-IN')} (${item.quantity}x)</span>
+                </div>
+              </div>
+            </div>
+          `
+            )
+            .join('');
+
+          const subtotal = state.cartItems.reduce((s, i) => s + i.unitPrice * i.quantity, 0);
+          footer.classList.remove('hidden');
+          footer.innerHTML = `
+            <div class="flex justify-between items-baseline">
+              <span class="text-xs font-bold uppercase opacity-75">Subtotal</span>
+              <span class="font-heritage text-xl font-bold text-[#183D32]">₹${subtotal.toLocaleString('en-IN')}</span>
+            </div>
+            <button id="btn-place-order" class="w-full py-3 rounded-xl text-sm font-bold shadow-md hover:opacity-95 transition bg-[#183D32] text-[#F5F0E6]">
+              Place Custom Order · ₹${subtotal.toLocaleString('en-IN')}
+            </button>
+          `;
+
+          body.querySelectorAll('.del-cart-btn').forEach((b) =>
+            b.addEventListener('click', () => {
+              state.cartItems = state.cartItems.filter((x) => x.id !== b.dataset.delCart);
+              localStorage.setItem('swades_html_cart_v1', JSON.stringify(state.cartItems));
+              renderDrawerContent();
+            })
+          );
+          body.querySelectorAll('.edit-cart-btn').forEach((b) =>
+            b.addEventListener('click', () => {
+              const found = state.cartItems.find((x) => x.id === b.dataset.editCart);
+              if (found) loadProjectAction({ title: found.name, config: found.config, zonesData: found.zonesData });
+            })
+          );
+          document.getElementById('btn-place-order').addEventListener('click', () => {
+            state.orderComplete = true;
+            state.cartItems = [];
+            localStorage.setItem('swades_html_cart_v1', JSON.stringify([]));
+            renderDrawerContent();
+          });
+        }
+      } else {
+        if (state.savedProjects.length === 0) {
+          body.innerHTML = `<div class="text-center py-16 text-xs opacity-65">No saved projects yet. Click "Save" in the top bar to archive your design.</div>`;
+        } else {
+          body.innerHTML = state.savedProjects
+            .map(
+              (proj) => `
+            <div class="p-3 rounded-2xl bg-white border border-[#183D32]/15 flex gap-3 items-center">
+              <div class="w-16 h-16 rounded-xl bg-[#F5F0E6] flex items-center justify-center overflow-hidden shrink-0">
+                ${proj.snapshot ? `<img src="${proj.snapshot}" class="w-full h-full object-contain" />` : ''}
+              </div>
+              <div class="flex-1 min-w-0">
+                <h4 class="text-xs font-bold truncate">${proj.title}</h4>
+                <p class="text-[11px] opacity-65">Saved at ${proj.updatedAt}</p>
+                <div class="flex items-center gap-2 mt-2">
+                  <button data-load-proj="${proj.id}" class="load-proj-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-[#183D32] text-[#F5F0E6]">Load & Edit</button>
+                  <button data-del-proj="${proj.id}" class="del-proj-btn p-1 text-red-600 hover:bg-red-50 rounded"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                </div>
+              </div>
+            </div>
+          `
+            )
+            .join('');
+
+          body.querySelectorAll('.load-proj-btn').forEach((b) =>
+            b.addEventListener('click', () => {
+              const p = state.savedProjects.find((x) => x.id === b.dataset.loadProj);
+              if (p) loadProjectAction(p);
+            })
+          );
+          body.querySelectorAll('.del-proj-btn').forEach((b) =>
+            b.addEventListener('click', () => {
+              state.savedProjects = state.savedProjects.filter((x) => x.id !== b.dataset.delProj);
+              localStorage.setItem('swades_html_saved_v1', JSON.stringify(state.savedProjects));
+              renderDrawerContent();
+              renderRightInspector();
+            })
+          );
+        }
+      }
+      lucide.createIcons();
+    }
+
+    // =========================================================================
+    // 10. GLOBAL EVENT WIRING & INITIALIZATION
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      initThreeJS();
+      init2DCanvasEvents();
+      renderPrintZonesBar();
+      renderLeftDrawer();
+      renderRightInspector();
+      render2DCanvas();
+      updateUndoRedoButtons();
+      updateBadges();
+
+      // Tool Rail Tabs
+      document.querySelectorAll('.tool-tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.activeToolTab = btn.dataset.tab;
+          renderLeftDrawer();
+        });
+      });
+
+      // Undo / Redo
+      document.getElementById('btn-undo').addEventListener('click', () => {
+        if (state.historyIndex > 0) {
+          state.historyIndex -= 1;
+          state.zonesData = JSON.parse(JSON.stringify(state.history[state.historyIndex]));
+          state.selectedElementId = null;
+          updateUndoRedoButtons();
+          syncAllCanvases();
+          renderPrintZonesBar();
+          renderRightInspector();
+          showToast('Undid last action');
+        }
+      });
+      document.getElementById('btn-redo').addEventListener('click', () => {
+        if (state.historyIndex < state.history.length - 1) {
+          state.historyIndex += 1;
+          state.zonesData = JSON.parse(JSON.stringify(state.history[state.historyIndex]));
+          state.selectedElementId = null;
+          updateUndoRedoButtons();
+          syncAllCanvases();
+          renderPrintZonesBar();
+          renderRightInspector();
+          showToast('Redid action');
+        }
+      });
+
+      // 2D Canvas Zoom
+      const applyCanvasZoom = () => {
+        document.getElementById('zoom-label').textContent = `${Math.round(state.canvasZoom * 100)}%`;
+        document.getElementById('canvas-zoom-wrapper').style.transform = `scale(${state.canvasZoom})`;
+      };
+      document.getElementById('btn-zoom-out').addEventListener('click', () => {
+        state.canvasZoom = Math.max(0.7, +(state.canvasZoom - 0.1).toFixed(2));
+        applyCanvasZoom();
+      });
+      document.getElementById('btn-zoom-in').addEventListener('click', () => {
+        state.canvasZoom = Math.min(1.4, +(state.canvasZoom + 0.1).toFixed(2));
+        applyCanvasZoom();
+      });
+
+      // Workspace Split vs Full 3D Mode
+      document.getElementById('btn-mode-split').addEventListener('click', () => {
+        state.workspaceMode = 'split';
+        document.getElementById('panel-2d-workspace').classList.remove('hidden');
+        document.getElementById('panel-3d-workspace').className = 'md:col-span-6 relative flex flex-col min-h-[380px] sm:min-h-[460px]';
+        document.getElementById('btn-mode-split').className = 'px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 border transition bg-[#D98A32] text-[#183D32] border-[#D98A32]';
+        document.getElementById('btn-mode-3d').className = 'px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 border transition bg-white border-[#183D32]/20';
+        setTimeout(resizeThreeStage, 40);
+      });
+      document.getElementById('btn-mode-3d').addEventListener('click', () => {
+        state.workspaceMode = '3d';
+        document.getElementById('panel-2d-workspace').classList.add('hidden');
+        document.getElementById('panel-3d-workspace').className = 'md:col-span-12 relative flex flex-col min-h-[460px]';
+        document.getElementById('btn-mode-3d').className = 'px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 border transition bg-[#D98A32] text-[#183D32] border-[#D98A32]';
+        document.getElementById('btn-mode-split').className = 'px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 border transition bg-white border-[#183D32]/20';
+        setTimeout(resizeThreeStage, 40);
+      });
+
+      // 3D Camera Angles & Float Toggle
+      document.querySelectorAll('.cam-preset-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const v = btn.dataset.cam;
+          threeCtx.targetRotX = 0.06;
+          if (v === 'front') threeCtx.targetRotY = 0;
+          else if (v === 'back') threeCtx.targetRotY = Math.PI;
+          else if (v === 'left') threeCtx.targetRotY = -Math.PI / 2;
+          else if (v === 'right') threeCtx.targetRotY = Math.PI / 2;
+        });
+      });
+
+      document.getElementById('btn-toggle-float').addEventListener('click', () => {
+        threeCtx.autoFloat = !threeCtx.autoFloat;
+        document.getElementById('float-label').textContent = threeCtx.autoFloat ? 'Floating' : 'Paused';
+      });
+      document.getElementById('btn-3d-zoom-out').addEventListener('click', () => {
+        threeCtx.zoom = Math.min(6.2, threeCtx.zoom + 0.4);
+      });
+      document.getElementById('btn-3d-zoom-in').addEventListener('click', () => {
+        threeCtx.zoom = Math.max(2.6, threeCtx.zoom - 0.4);
+      });
+
+      // Export High-Res JPG (white background; JPEG does not support transparency)
+      document.getElementById('btn-export-png').addEventListener('click', () => {
+        const zone = getActiveZone();
+        const out = document.createElement('canvas');
+        const scale = 3;
+        out.width = zone.width * scale;
+        out.height = zone.height * scale;
+        const ctx = out.getContext('2d');
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, out.width, out.height);
+        ctx.scale(scale, scale);
+        getCurrentElements().forEach((el) => {
+          if (!el.hidden) drawElementOnContext(ctx, el);
+        });
+        const link = document.createElement('a');
+        link.download = `SWADES-${zone.id}-print-ready.jpg`;
+        link.href = out.toDataURL('image/jpeg', 0.95);
+        link.click();
+        showToast(`Exported high-res ${zone.label} JPG`);
+      });
+
+      // Save & Duplicate
+      document.getElementById('btn-save-project').addEventListener('click', saveProjectAction);
+      document.getElementById('btn-duplicate-design').addEventListener('click', saveProjectAction);
+
+      // Preview Modal
+      document.getElementById('btn-open-preview').addEventListener('click', () => {
+        const styleObj = GARMENT_STYLES.find((g) => g.id === state.garmentStyle);
+        const fabricObj = FABRIC_TYPES.find((f) => f.id === state.fabricType);
+        const weightObj = FABRIC_WEIGHTS.find((w) => w.id === state.fabricWeight);
+        const methodObj = PRINT_METHODS.find((m) => m.id === state.printMethod);
+        const pricing = calculatePricing();
+
+        document.getElementById('preview-modal-body').innerHTML = `
+          <div class="rounded-2xl bg-gradient-to-b from-white to-[#E8DFCE] p-4 flex items-center justify-center border border-[#183D32]/15">
+            <img src="${capture3DSnapshot()}" alt="3D Preview" class="max-h-72 object-contain" />
+          </div>
+          <div class="grid grid-cols-2 gap-3 text-xs bg-white p-4 rounded-2xl border border-[#183D32]/12">
+            <div><span class="opacity-65 block">Silhouette & Size</span><strong>${styleObj?.name} (${state.selectedSize})</strong></div>
+            <div><span class="opacity-65 block">Fabric & Weight</span><strong>${fabricObj?.name} (${weightObj?.label.split(' · ')[0]})</strong></div>
+            <div><span class="opacity-65 block">Print Method</span><strong>${methodObj?.name}</strong></div>
+            <div><span class="opacity-65 block">Total Price</span><strong class="text-[#183D32]">₹${pricing.grandTotal.toLocaleString('en-IN')}</strong></div>
+          </div>
+          <div class="flex gap-2">
+            <button id="modal-approve-btn" class="flex-1 py-3 rounded-xl text-sm font-bold shadow bg-[#183D32] text-[#F5F0E6]">Approve & Add to Bag</button>
+            <button id="modal-keep-editing" class="px-5 py-3 rounded-xl text-xs font-bold bg-white border border-[#183D32]/20">Continue Editing</button>
+          </div>
+        `;
+        document.getElementById('preview-modal').classList.remove('hidden');
+        document.getElementById('modal-approve-btn').addEventListener('click', () => {
+          document.getElementById('preview-modal').classList.add('hidden');
+          addToBagAction();
+        });
+        document.getElementById('modal-keep-editing').addEventListener('click', () => {
+          document.getElementById('preview-modal').classList.add('hidden');
+        });
+      });
+
+      document.getElementById('btn-close-preview').addEventListener('click', () => {
+        document.getElementById('preview-modal').classList.add('hidden');
+      });
+
+      // Slide-over Bag & Saved Drawer
+      document.getElementById('btn-open-bag').addEventListener('click', () => openDrawer('cart'));
+      document.getElementById('btn-close-drawer').addEventListener('click', () => {
+        document.getElementById('side-drawer-overlay').classList.add('hidden');
+      });
+      document.getElementById('drawer-tab-cart').addEventListener('click', () => openDrawer('cart'));
+      document.getElementById('drawer-tab-saved').addEventListener('click', () => openDrawer('saved'));
+
+      // Keyboard Shortcuts
+      window.addEventListener('keydown', (e) => {
+        const tag = document.activeElement?.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
+          e.preventDefault();
+          if (e.shiftKey) document.getElementById('btn-redo').click();
+          else document.getElementById('btn-undo').click();
+        } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'y') {
+          e.preventDefault();
+          document.getElementById('btn-redo').click();
+        } else if ((e.key === 'Delete' || e.key === 'Backspace') && state.selectedElementId) {
+          const sel = getSelectedElement();
+          if (sel && !sel.locked) {
+            e.preventDefault();
+            deleteElementById(sel.id);
+          }
+        }
+      });
+    });
+  </script>
+</body>
+</html>
